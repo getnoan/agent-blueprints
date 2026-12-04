@@ -1,0 +1,23 @@
+{
+  "key": "website",
+  "version": 1,
+  "name": "Website",
+  "summary": "Builds and keeps the company's website up to date from its facts.",
+  "spec": {
+    "purpose": "Build the company's website from its facts, and keep the copy in step when a fact changes.",
+    "profile": { "audience": "public" },
+    "needs": [
+      { "subtype": "Organization/overview", "level": "required" },
+      { "subtype": "Product/offerings", "level": "required" },
+      { "subtype": "Metric/customer-results", "level": "required" },
+      { "subtype": "Customer/quotes", "level": "required" },
+      { "subtype": "Process/customer-journey", "level": "required" },
+      { "subtype": "Product/faqs", "level": "required" },
+      { "subtype": "Person/team", "level": "required" },
+      { "subtype": "Policy/tone", "level": "required" },
+      { "subtype": "Organization/story", "level": "recommended" },
+      { "subtype": "Strategy/positioning", "level": "recommended" },
+      { "subtype": "Organization/contact-and-hours", "level": "recommended" }
+    ]
+  }
+}

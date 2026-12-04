@@ -1,0 +1,61 @@
+{
+  "key": "results-reporting",
+  "version": 1,
+  "name": "Results reporting",
+  "summary": "Writes an earnings release, trading update or results call remarks from the business's reported figures, checks every figure against them, and saves it once a person approves.",
+  "spec": {
+    "purpose": "Write investor documents for each reporting period only from the reported figures, and save each one after a person approves it.",
+    "profile": {
+      "triggers": [{ "kind": "task" }, { "kind": "schedule", "every": "1d" }],
+      "audience": "public",
+      "runtime": ["worker"]
+    },
+    "adapters": [
+      {
+        "id": "noan",
+        "service": "noan",
+        "kind": "api",
+        "operations": [
+          { "op": "read facts", "class": "read" },
+          { "op": "create task", "class": "record" },
+          { "op": "write note", "class": "record" },
+          { "op": "save asset", "class": "publish" }
+        ]
+      }
+    ],
+    "needs": [
+      { "subtype": "Event/reporting-period", "level": "required" },
+      { "subtype": "Metric/results-summary", "level": "required" },
+      { "subtype": "Metric/income-statement", "level": "required" },
+      { "subtype": "Metric/revenue-breakdown", "level": "required" },
+      { "subtype": "Organization/overview", "level": "required", "focus": "the paragraph that closes a release: what the company does and where it is listed" },
+      { "subtype": "Knowledge/forward-looking-statements", "level": "required" },
+      { "subtype": "Event/results-drivers", "level": "recommended", "focus": "without it a document can list figures but never say why they moved" },
+      { "subtype": "Event/management-commentary", "level": "recommended" },
+      { "subtype": "Metric/operating-metrics", "level": "recommended", "focus": "the numbers the sector reports: unit counts and system sales for a franchisor, ARR and retention for software, assets under management for a fund" },
+      { "subtype": "Metric/balance-sheet", "level": "recommended" },
+      { "subtype": "Metric/cash-flow-statement", "level": "recommended" },
+      { "subtype": "Metric/non-gaap-reconciliation", "level": "recommended", "focus": "only when a document reports adjusted measures" },
+      { "subtype": "Metric/results-history", "level": "recommended" },
+      { "subtype": "Metric/metric-definitions", "level": "recommended" },
+      { "subtype": "Strategy/guidance", "level": "recommended" },
+      { "subtype": "Event/milestones", "level": "recommended", "focus": "the period's strategic highlights, dated" },
+      { "subtype": "Organization/contact-and-hours", "level": "recommended", "focus": "the investor relations contact" },
+      { "subtype": "Strategy/investor-relations", "level": "recommended", "focus": "the questions analysts are expected to ask on the results call, with the answers" }
+    ],
+    "limits": { "budget_per_day_usd": 10, "tasks_per_cycle": 2 },
+    "host": { "name": "github-actions", "kind": "cron" }
+  },
+  "templates": {
+    "config": "results-reporting.config.md",
+    "playbook": "results-reporting.playbook.md",
+    "fills": {
+      "agent_name": "The name the person gives the agent, such as Results Reporting",
+      "company": "The company's name, as investors know it",
+      "spec": "The confirmed agent spec, as JSON",
+      "documents": "The documents the company publishes each period, such as a quarterly earnings release and results call remarks, or a half-year trading update",
+      "metric_words": "Words that name a metric in this business beyond the standard financial ones, one per line, such as cafés or ARR",
+      "approvers": "Who may approve a document before it is saved, by email"
+    }
+  }
+}

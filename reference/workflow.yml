@@ -1,0 +1,38 @@
+name: Customer service agent
+
+# Copy to .github/workflows/ in the agent's own repo. DRY_RUN stays 1 until the person says
+# go live.
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: customer-service-agent
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      NOAN_API_KEY: ${{ secrets.NOAN_API_KEY }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+      CONFIG_BLOCK_ID: ${{ vars.CONFIG_BLOCK_ID }}
+      PLAYBOOK_BLOCK_ID: ${{ vars.PLAYBOOK_BLOCK_ID }}
+      PAUSE_BLOCK_ID: ${{ vars.PAUSE_BLOCK_ID }}
+      MAIL_ADDRESS: ${{ vars.MAIL_ADDRESS }}
+      MAIL_FROM: ${{ vars.MAIL_FROM }}
+      TEST_RECIPIENT: ${{ vars.TEST_RECIPIENT }}
+      DRY_RUN: ${{ vars.DRY_RUN || '1' }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - run: node reference/run.mjs

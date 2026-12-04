@@ -1,0 +1,38 @@
+{
+  "name": "Billing Help",
+  "purpose": "Chase failed payments and answer billing questions from customers, by email.",
+  "owner": "priya@kettlewell.example",
+  "blueprint": null,
+  "profile": { "triggers": [{ "kind": "task" }, { "kind": "event", "adapter": "billing-mail" }, { "kind": "event", "adapter": "stripe" }, { "kind": "schedule", "every": "mon-fri 09:00", "timezone": "Europe/London" }], "audience": "external", "runtime": ["worker"] },
+  "adapters": [
+    { "id": "stripe", "service": "stripe", "kind": "api", "delivery": "poll", "every": "15m", "test_mode": "native",
+      "credential": { "kind": "restricted-key", "grants": { "customers": "read", "invoices": "write", "refunds": "write", "events": "read" }, "account": "Kettlewell Ltd" },
+      "operations": [
+        { "op": "list events", "class": "read" },
+        { "op": "send invoice reminder", "class": "message", "initiates": true, "autonomy": "within-rules" },
+        { "op": "create refund", "class": "money", "autonomy": "ask-each-time", "cap": { "per_item": 100, "currency": "gbp" } }
+      ],
+      "verify": "the sender's email matches the Stripe customer's email",
+      "to_board": ["invoice id", "amount", "status"] },
+    { "id": "billing-mail", "service": "google-workspace", "kind": "email-in", "delivery": "poll", "every": "10m", "test_mode": "dry-run",
+      "credential": { "kind": "oauth", "grants": ["gmail.modify"], "account": "accounts@kettlewell.example" },
+      "operations": [{ "op": "read new mail", "class": "read" }, { "op": "reply", "class": "message", "autonomy": "review-first" }] },
+    { "id": "noan", "service": "noan", "kind": "api", "operations": [{ "op": "create task", "class": "record" }, { "op": "write memo", "class": "record" }] },
+    { "id": "model", "service": "anthropic", "kind": "api", "operations": [{ "op": "messages", "class": "compute" }] }
+  ],
+  "needs": [
+    { "subtype": "Commercial/pricing", "level": "required" },
+    { "subtype": "Commercial/payment-terms", "level": "required" },
+    { "subtype": "Policy/refunds-and-cancellations", "level": "required" }
+  ],
+  "network": {
+    "reads": { "fields": ["email"], "tags": ["Subscriber", "Churned", "Unsubscribed"], "memos": ["Commercial/account-changes", "Policy/consent"] },
+    "writes": { "memos": ["Commercial/account-changes"], "contacts": "on-verified-email" },
+    "identity_links": [{ "adapter": "stripe", "match": "email", "record": "Person/identities" }]
+  },
+  "handoff": { "fallback": "priya@kettlewell.example" },
+  "limits": { "budget_per_day_usd": 10, "sends_per_day": 50 },
+  "host": { "name": "github-actions", "kind": "cron" },
+  "repo": { "provider": "github", "owner": "kettlewell", "visibility": "private" },
+  "test": { "recipients": ["priya@kettlewell.example"], "extra": ["A customer disputes a charge from last year"] }
+}
