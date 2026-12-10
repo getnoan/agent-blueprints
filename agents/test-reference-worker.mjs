@@ -17,6 +17,7 @@ const blueprint = read("../blueprints/customer-service.json");
 let failures = 0;
 const check = (ok, msg) => { if (!ok) { failures++; console.error(`FAIL ${msg}`); } };
 
+let switchedOff = false, meDown = false;
 const AGENT = { id: "agent-1", name: "Kettlewell Help", email: "agent@example.com", role: "bot" };
 const PRIYA = { id: "m-priya", name: "Priya", email: "priya@kettlewell.example", role: "owner" };
 const ANA = { id: "m-ana", name: "Ana", email: "ana@kettlewell.example", role: "member" };
@@ -60,7 +61,7 @@ const noanServer = await serve((req, url, input, send) => {
   };
   if (req.method !== "GET") db.writes.push(`${req.method} ${url.pathname}`);
   if (req.headers.authorization !== "Bearer test-key") return send(401, { code: "Unauthenticated" });
-  if (req.method === "GET" && parts[0] === "me") return send(200, { identity: AGENT });
+  if (req.method === "GET" && parts[0] === "me") return meDown ? send(500, { message: "down" }) : send(200, { identity: { ...AGENT, ...(switchedOff ? { isEnabled: false } : {}) } });
   if (req.method === "GET" && parts[0] === "members") return page(MEMBERS);
   if (req.method === "GET" && parts[0] === "tags") return page(db.tags);
   if (req.method === "POST" && parts[0] === "tags") return input.usageInstructions ? send(201, { tag: tag(input.name) }) : send(400, { code: "InvalidArguments", message: "usageInstructions: Required" });
@@ -126,8 +127,17 @@ const lines = [];
 const run = (extra = {}) => runCycle({ env: { ...env, ...extra }, today: "2026-11-25", connect: () => ({ adapters }), log: (l) => lines.push(l) });
 const has = (t, name) => t.tags.some((x) => x.name === name);
 
-// No pause fact: nothing runs and nothing is written.
+// Switched off on the Agents page, or /me failing: nothing runs and nothing is written.
+switchedOff = true;
 let r = await run();
+check(r.status === "switched-off" && db.writes.length === 0, `isEnabled: false stops the cycle with no writes (got ${r.status})`);
+switchedOff = false; meDown = true;
+r = await run();
+check(r.status === "switched-off" && db.writes.length === 0, `a failing GET /me stops the cycle with no writes (got ${r.status})`);
+meDown = false;
+
+// No pause fact: nothing runs and nothing is written.
+r = await run();
 check(r.status === "paused" && db.writes.length === 0, `an unreadable pause block stops the cycle with no writes (got ${r.status})`);
 
 fact("b-pause", "Paused: yes");
@@ -327,4 +337,4 @@ noanServer.close();
 modelServer.close();
 resendServer.close();
 if (failures) { console.error(`${failures} failure(s)`); process.exit(1); }
-console.log("ok: the reference worker pauses, works only its own tasks, drafts, sends on approval, acts, hands off, dry-runs, turns email into tasks and replies on its thread, holds, and files one task per failing check");
+console.log("ok: the reference worker stops when switched off, pauses, works only its own tasks, drafts, sends on approval, acts, hands off, dry-runs, turns email into tasks and replies on its thread, holds, and files one task per failing check");

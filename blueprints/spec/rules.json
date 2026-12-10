@@ -1,5 +1,6 @@
 {
   "version": 1,
+  "reference_repo": "https://github.com/getnoan/agent-blueprints",
   "autonomy": {
     "ask-each-time": "Every act is a draft a person approves.",
     "review-first": "Drafts for the review window, then within-rules.",
@@ -58,13 +59,13 @@
     "secrets": "every agent"
   },
   "hosts": {
-    "github-actions": { "meets": ["schedule", "secrets"], "note": "A private repo on a personal account can get no scheduled runs at all while runs started by hand work. Put the repo under the business's organization, and see one scheduled run before go-live" },
+    "github-actions": { "meets": ["schedule", "secrets"], "note": "A new repo's schedule can start late, by most of a day, while runs started by hand work. See one scheduled run before go-live" },
     "render-cron": { "meets": ["schedule", "secrets"] },
     "claude-routine": { "meets": ["schedule", "secrets"] },
     "render-web-service": { "meets": ["webhooks", "always-on", "long-lived-connections", "secrets"], "note": "long-lived connections and always-on need a paid always-on plan" },
     "fly": { "meets": ["webhooks", "always-on", "long-lived-connections", "secrets"] }
   },
-  "hosts_note": "Pick the cheapest host that meets every need. The reference repo ships for GitHub Actions and Render; any other host is allowed and marked untested. Serverless functions and free tiers that sleep don't hold long-lived connections.",
+  "hosts_note": "Pick the cheapest host that meets every need. The reference repo (reference_repo) ships for GitHub Actions and Render; any other host is allowed and marked untested. Serverless functions and free tiers that sleep don't hold long-lived connections.",
   "browser": {
     "check": "At set-off, before planning, the coding agent checks it has a browser tool. Without one, turning it on is the first hand-over. A person who would rather not gets click-by-click steps instead.",
     "prefer": "Claude in Chrome: it works in the person's own Chrome, already signed in to the consoles the build needs. A separate browser starts signed out of every one.",
@@ -77,7 +78,7 @@
     { "from": "name", "adds": "the agent's stack, blocks and tag" },
     { "from": "each adapter's credential", "adds": "a setup step ending in a hand-over: the coding agent opens the key's screen and fills in all that isn't secret, and the person makes the key and saves it with reference/setup.mjs in their own terminal" },
     { "from": "the NOAN adapter", "adds": "the key: a hand-over at NOAN's key screen, which the coding agent fills in" },
-    { "from": "repo", "adds": "the repo from the reference worker, its tests passing" },
+    { "from": "repo", "adds": "the repo from the reference worker in reference_repo, its tests passing" },
     { "from": "host", "adds": "host setup, and a payment step if its plan costs money" },
     { "from": "state.store", "adds": "the store and its tables" },
     { "from": "limits.budget_per_day_usd", "adds": "the worst case a day, quoted, and a spend limit at each paid provider that has one: a hand-over at its billing screen, which the person sets" },
