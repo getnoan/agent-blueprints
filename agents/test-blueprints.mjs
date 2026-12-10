@@ -68,6 +68,11 @@ const csRequired = readiness(cs, [], opts).needs.filter((n) => n.level === "requ
 check(csRequired.length === 9 && csRequired.includes("Process/hand-off-rules") && csRequired.includes("Agent/disclosure"),
   `customer-service has nine required needs, hand-off rules and disclosure among them (got ${csRequired})`);
 
+// Content is public, so the audience adds regulated claims to its four, launches among them.
+const contentRequired = readiness(blueprints.content, [], opts).needs.filter((n) => n.level === "required").map((n) => n.subtype);
+check(contentRequired.length === 5 && contentRequired.includes("Risk/regulated-claims") && contentRequired.includes("Event/launches"),
+  `content has five required needs, regulated claims and launches among them (got ${contentRequired})`);
+
 const allButHandOff = csRequired.filter((s) => s !== "Process/hand-off-rules").map((s, i) => fact(`f${i}`, s));
 let r = readiness(cs, allButHandOff, opts);
 check(!r.ready && r.needs.filter((n) => n.gate === "block").map((n) => n.subtype).join() === "Process/hand-off-rules",
