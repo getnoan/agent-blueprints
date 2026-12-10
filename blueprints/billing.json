@@ -1,0 +1,79 @@
+{
+  "key": "billing",
+  "version": 1,
+  "name": "Billing agent",
+  "summary": "Chases failed payments and answers billing questions by email, from the business's facts and its billing system, and drafts refunds for a person to approve.",
+  "spec": {
+    "purpose": "Chase failed payments and answer customers' billing questions by email, from the business's facts and its billing system, and hand the rest to the right person.",
+    "profile": {
+      "triggers": [{ "kind": "task" }, { "kind": "event" }, { "kind": "schedule", "every": "1d" }],
+      "audience": "external",
+      "runtime": ["worker"]
+    },
+    "adapters": [
+      {
+        "id": "noan",
+        "service": "noan",
+        "kind": "api",
+        "operations": [
+          { "op": "read facts", "class": "read" },
+          { "op": "create task", "class": "record" },
+          { "op": "write note", "class": "record" },
+          { "op": "write memo", "class": "record" }
+        ]
+      },
+      {
+        "id": "billing",
+        "kind": "api",
+        "test_mode": "native",
+        "operations": [
+          { "op": "list events", "class": "read" },
+          { "op": "read customer and invoices", "class": "read" },
+          { "op": "send payment reminder", "class": "message", "initiates": true, "autonomy": "review-first" },
+          { "op": "create refund", "class": "money", "autonomy": "ask-each-time", "cap": { "per_item": 100 } }
+        ]
+      },
+      { "id": "mail-in", "kind": "email-in", "operations": [{ "op": "read new mail", "class": "read" }] },
+      { "id": "mail-out", "kind": "email-out", "operations": [{ "op": "reply", "class": "message" }] }
+    ],
+    "needs": [
+      { "subtype": "Commercial/pricing", "level": "required" },
+      { "subtype": "Commercial/payment-terms", "level": "required" },
+      { "subtype": "Policy/refunds-and-cancellations", "level": "required" },
+      { "subtype": "Organization/contact-and-hours", "level": "required" },
+      { "subtype": "Policy/tone", "level": "required" },
+      { "subtype": "Product/faqs", "level": "recommended", "focus": "billing: invoices, receipts, changing a card, failed payments" },
+      { "subtype": "Commercial/contract-terms", "level": "recommended" },
+      { "subtype": "Commercial/discount-rules", "level": "recommended", "focus": "who may give one, so a request goes to the right person" },
+      { "subtype": "Commercial/offers", "level": "recommended" },
+      { "subtype": "Policy/terms-of-service", "level": "recommended", "focus": "the payment and late-payment terms" },
+      { "subtype": "Process/response-times", "level": "recommended" },
+      { "subtype": "Policy/privacy", "level": "recommended" },
+      { "subtype": "Policy/language", "level": "recommended" }
+    ],
+    "network": {
+      "reads": { "fields": ["email"], "tags": ["Subscriber", "Churned"], "memos": ["Commercial/account-changes", "Policy/consent"] },
+      "writes": { "memos": ["Commercial/account-changes"], "contacts": "on-verified-email" },
+      "identity_links": [{ "adapter": "billing", "match": "email", "record": "Person/identities" }]
+    },
+    "limits": { "budget_per_day_usd": 10, "tasks_per_cycle": 5, "exchanges_per_case": 10, "sends_per_day": 50 },
+    "host": { "name": "github-actions", "kind": "cron" }
+  },
+  "templates": {
+    "config": "billing.config.md",
+    "playbook": "billing.playbook.md",
+    "fills": {
+      "agent_name": "The name the person gives the agent, such as Kettlewell Billing",
+      "company": "The company's name, as customers know it",
+      "spec": "The confirmed agent spec, as JSON",
+      "billing_system": "The billing system the agent reads and acts in, such as Stripe",
+      "surfaces": "Where customers write about billing, such as email to accounts@",
+      "reminder_days": "When reminders go out for an unpaid invoice, in days after it failed or fell due, such as 1, 4 and 10",
+      "refund_cap": "spec's create refund cap.per_item, with the billing account's currency, such as £100",
+      "exchanges_per_case": "spec.limits.exchanges_per_case",
+      "routing_rows": "One table row per name in the hand-off rules fact: the name, then a member's email, an agent tag or a Slack channel",
+      "fallback": "spec.handoff.fallback, the owner by default",
+      "sign_off": "How emails are signed, such as the accounts team's name"
+    }
+  }
+}
