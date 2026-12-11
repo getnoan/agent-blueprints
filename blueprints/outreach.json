@@ -1,0 +1,80 @@
+{
+  "key": "outreach",
+  "version": 1,
+  "name": "Outreach agent",
+  "summary": "Writes a short email sequence to people a teammate has picked, from the business's facts, sends each email only after a person approves it, and answers or hands on the replies.",
+  "spec": {
+    "purpose": "Write to the people a teammate picks, from the business's facts, with each email approved by a person, and answer or hand on their replies.",
+    "profile": {
+      "triggers": [{ "kind": "task" }, { "kind": "event" }, { "kind": "schedule", "every": "1d" }],
+      "audience": "external",
+      "runtime": ["worker"]
+    },
+    "adapters": [
+      {
+        "id": "noan",
+        "service": "noan",
+        "kind": "api",
+        "operations": [
+          { "op": "read facts", "class": "read" },
+          { "op": "read contacts", "class": "read" },
+          { "op": "create task", "class": "record" },
+          { "op": "write note", "class": "record" },
+          { "op": "write memo", "class": "record" },
+          { "op": "tag contact", "class": "record" }
+        ]
+      },
+      { "id": "mail-in", "kind": "email-in", "operations": [{ "op": "read new mail", "class": "read" }] },
+      {
+        "id": "mail-out",
+        "kind": "email-out",
+        "operations": [
+          { "op": "send sequence email", "class": "message", "initiates": true },
+          { "op": "reply", "class": "message" }
+        ]
+      }
+    ],
+    "needs": [
+      { "subtype": "Customer/target-customer", "level": "required" },
+      { "subtype": "Product/offerings", "level": "required" },
+      { "subtype": "Strategy/key-messages", "level": "required" },
+      { "subtype": "Metric/customer-results", "level": "required", "focus": "the proof an email can cite" },
+      { "subtype": "Customer/objections", "level": "required" },
+      { "subtype": "Policy/tone", "level": "required" },
+      { "subtype": "Customer/segments", "level": "recommended", "focus": "how the email changes from one group to another" },
+      { "subtype": "Commercial/offers", "level": "recommended" },
+      { "subtype": "Customer/quotes", "level": "recommended" },
+      { "subtype": "Policy/language", "level": "recommended" },
+      { "subtype": "Customer/buying-process", "level": "recommended" },
+      { "subtype": "Strategy/positioning", "level": "recommended" },
+      { "subtype": "Commercial/pricing", "level": "recommended", "focus": "only for a reply that asks" },
+      { "subtype": "Commercial/discount-rules", "level": "recommended", "focus": "who may give one, so a request goes to the right person" },
+      { "subtype": "Process/booking", "level": "recommended", "focus": "the next step an interested reply is offered" },
+      { "subtype": "Risk/regulated-claims", "level": "recommended" }
+    ],
+    "network": {
+      "reads": { "fields": ["email"], "tags": ["Outreach", "Unsubscribed", "Subscriber"], "memos": ["Policy/consent"] },
+      "writes": { "memos": ["Customer/outreach"], "tags": ["Unsubscribed"], "contacts": "never" }
+    },
+    "limits": { "budget_per_day_usd": 5, "tasks_per_cycle": 10, "exchanges_per_case": 6, "sends_per_day": 25 },
+    "host": { "name": "github-actions", "kind": "cron" }
+  },
+  "templates": {
+    "config": "outreach.config.md",
+    "playbook": "outreach.playbook.md",
+    "fills": {
+      "agent_name": "The name the person gives the agent, such as Kettlewell Outreach",
+      "company": "The company's name, as its prospects know it",
+      "spec": "The confirmed agent spec, as JSON",
+      "outreach_tag": "The contact tag a teammate adds to put someone in a sequence, Outreach by default",
+      "sender": "Who the emails come from, by name and address, such as Priya at hello@",
+      "follow_up_days": "When the follow-ups go, in days after the first email, such as 4 and 10. Two at most",
+      "next_step": "What an interested reply is offered, such as a call booked from the booking link, or a trial",
+      "approvers": "Who may approve an email, by email",
+      "exchanges_per_case": "spec.limits.exchanges_per_case",
+      "routing_rows": "One table row per name in the hand-off rules fact: the name, then a member's email, an agent tag or a Slack channel",
+      "fallback": "spec.handoff.fallback, the owner by default",
+      "sign_off": "How emails are signed, such as Priya's name and role"
+    }
+  }
+}

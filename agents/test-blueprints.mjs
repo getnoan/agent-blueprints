@@ -78,6 +78,16 @@ const billingRequired = readiness(blueprints.billing, [], opts).needs.filter((n)
 check(billingRequired.length === 7 && billingRequired.includes("Process/hand-off-rules") && billingRequired.includes("Commercial/payment-terms"),
   `billing has seven required needs, hand-off rules and payment terms among them (got ${billingRequired})`);
 
+// Outreach is external, so the audience adds hand-off rules and disclosure to its six.
+const outreachRequired = readiness(blueprints.outreach, [], opts).needs.filter((n) => n.level === "required").map((n) => n.subtype);
+check(outreachRequired.length === 8 && outreachRequired.includes("Agent/disclosure") && outreachRequired.includes("Customer/target-customer"),
+  `outreach has eight required needs, disclosure and target customer among them (got ${outreachRequired})`);
+
+// The weekly digest is internal, so the audience adds nothing to its two.
+const digestRequired = readiness(blueprints["weekly-digest"], [], opts).needs.filter((n) => n.level === "required").map((n) => n.subtype);
+check(digestRequired.length === 2 && digestRequired.includes("Strategy/goals") && digestRequired.includes("Person/team"),
+  `weekly-digest has two required needs, goals and team (got ${digestRequired})`);
+
 const allButHandOff = csRequired.filter((s) => s !== "Process/hand-off-rules").map((s, i) => fact(`f${i}`, s));
 let r = readiness(cs, allButHandOff, opts);
 check(!r.ready && r.needs.filter((n) => n.gate === "block").map((n) => n.subtype).join() === "Process/hand-off-rules",

@@ -1,0 +1,52 @@
+{
+  "key": "weekly-digest",
+  "version": 1,
+  "name": "Weekly digest",
+  "summary": "Reads a week of the team's work in NOAN, tasks, facts, notes and assets, and emails the team a short digest of what moved, set against the business's goals.",
+  "spec": {
+    "purpose": "Tell the team each week what moved in NOAN, in a few themes set against the business's goals, from what the board and the facts show.",
+    "profile": {
+      "triggers": [{ "kind": "schedule", "every": "mon 07:00" }, { "kind": "task" }],
+      "audience": "internal",
+      "runtime": ["worker"]
+    },
+    "adapters": [
+      {
+        "id": "noan",
+        "service": "noan",
+        "kind": "api",
+        "operations": [
+          { "op": "read facts", "class": "read" },
+          { "op": "read fact versions", "class": "read" },
+          { "op": "read tasks", "class": "read" },
+          { "op": "read notes", "class": "read" },
+          { "op": "read assets", "class": "read" },
+          { "op": "write note", "class": "record" }
+        ]
+      },
+      { "id": "mail-out", "kind": "email-out", "operations": [{ "op": "send digest", "class": "message" }] }
+    ],
+    "needs": [
+      { "subtype": "Strategy/goals", "level": "required", "focus": "what each theme is set against" },
+      { "subtype": "Person/team", "level": "required", "focus": "who each piece of work belongs to, by the name the team uses" },
+      { "subtype": "Strategy/plans", "level": "recommended" },
+      { "subtype": "Organization/departments", "level": "recommended", "focus": "to group the week's work by who owns it" },
+      { "subtype": "Metric/metric-definitions", "level": "recommended", "focus": "only when a task or note reports a number" },
+      { "subtype": "Policy/tone", "level": "recommended" }
+    ],
+    "limits": { "budget_per_day_usd": 2, "tasks_per_cycle": 1, "sends_per_day": 1 },
+    "host": { "name": "github-actions", "kind": "cron" }
+  },
+  "templates": {
+    "config": "weekly-digest.config.md",
+    "playbook": "weekly-digest.playbook.md",
+    "fills": {
+      "agent_name": "The name the person gives the agent, such as Kettlewell Weekly",
+      "company": "The company's name, as the team calls it",
+      "spec": "The confirmed agent spec, as JSON",
+      "recipients": "Who gets the digest, by email",
+      "week": "The week each digest covers, such as Monday to Sunday ending the day before it is sent",
+      "leave_out": "Anything the team doesn't want in the digest, one per line, such as tasks tagged Personal or notes in the Board stack. None by default"
+    }
+  }
+}
