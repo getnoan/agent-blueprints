@@ -1,4 +1,4 @@
-// One cycle of an agent built from a blueprint: pause,
+// One cycle of an agent built from a blueprint: the on/off switch, pause,
 // self-check, read the Config and Playbook, find its tasks, decide and act on each, and
 // fail visibly.
 
@@ -31,6 +31,12 @@ export function isPaused(pauseFact) {
 // { [adapter id]: { [op]: (input, { idempotencyKey, task }) => result } }, and the steps that
 // turn events into tasks, each called with { tag, agentId }.
 export async function runCycle({ env = process.env, today = new Date().toISOString().slice(0, 10), connect = () => ({}), log = console.log } = {}) {
+  const me = await noan("GET", "/me").catch(() => null);
+  if (!me?.identity || me.identity.isEnabled === false) {
+    log(me?.identity ? "Switched off in NOAN, so nothing runs" : "GET /me failed, so nothing runs");
+    return { status: "switched-off" };
+  }
+
   const pause = await blockFact(env.PAUSE_BLOCK_ID).catch(() => null);
   if (!pause || isPaused(pause.content)) {
     log(pause ? "Paused" : "The pause block can't be read, so nothing runs");
@@ -53,7 +59,7 @@ export async function runCycle({ env = process.env, today = new Date().toISOStri
     if (!playbook) throw new Error("The Playbook block has no fact");
 
     check("intake");
-    const { identity } = await noan("GET", "/me");
+    const { identity } = me;
     const { adapters = {}, intake = [] } = connect(spec);
     // A dry run works only the test tasks, so real mail waits in its inbox for the live run.
     if (env.DRY_RUN === "1") log("Dry run: no intake");

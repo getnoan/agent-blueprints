@@ -162,7 +162,7 @@ There are three kinds.
 
 The coding agent picks the cheapest host that meets every need. It defaults to GitHub Actions and Render, because the reference repo ships for them. Any other host is allowed and marked untested.
 
-On GitHub Actions the repo goes under the business's organization. A private repo on a personal account can get no scheduled runs at all, while runs started by hand work. No schedule is trusted until it has started a run on its own (§7).
+On GitHub Actions the repo goes under the business's organization. A new repo's schedule can start late, by most of a day, while runs started by hand work. No schedule is trusted until it has started a run on its own (§7).
 
 ## 6. The agent in NOAN
 

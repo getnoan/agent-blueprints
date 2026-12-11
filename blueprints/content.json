@@ -1,0 +1,76 @@
+{
+  "key": "content",
+  "version": 1,
+  "name": "Content agent",
+  "summary": "Drafts a newsletter and social posts from the business's news and its content pillars, and publishes each one only after a person approves it.",
+  "spec": {
+    "purpose": "Turn the business's real news into a newsletter and social posts on its content pillars, and publish each one after a person approves it.",
+    "profile": {
+      "triggers": [{ "kind": "task" }, { "kind": "schedule", "every": "1d" }],
+      "audience": "public",
+      "runtime": ["worker"]
+    },
+    "adapters": [
+      {
+        "id": "noan",
+        "service": "noan",
+        "kind": "api",
+        "operations": [
+          { "op": "read facts", "class": "read" },
+          { "op": "read contacts", "class": "read" },
+          { "op": "create task", "class": "record" },
+          { "op": "write note", "class": "record" },
+          { "op": "save draft asset", "class": "record" },
+          { "op": "tag unsubscribed", "class": "record" }
+        ]
+      },
+      {
+        "id": "newsletter",
+        "kind": "email-out",
+        "operations": [
+          { "op": "read unsubscribes", "class": "read" },
+          { "op": "send test", "class": "message" },
+          { "op": "send issue", "class": "message", "initiates": true }
+        ]
+      },
+      { "id": "social", "kind": "social-post", "operations": [{ "op": "post", "class": "publish" }] }
+    ],
+    "needs": [
+      { "subtype": "Strategy/content-pillars", "level": "required" },
+      { "subtype": "Strategy/key-messages", "level": "required" },
+      { "subtype": "Policy/tone", "level": "required" },
+      { "subtype": "Event/launches", "level": "required", "focus": "the news an issue or post is about; without a current one there is nothing new to say" },
+      { "subtype": "Event/campaigns", "level": "recommended" },
+      { "subtype": "Event/upcoming-events", "level": "recommended" },
+      { "subtype": "Event/milestones", "level": "recommended" },
+      { "subtype": "Metric/customer-results", "level": "recommended" },
+      { "subtype": "Customer/quotes", "level": "recommended" },
+      { "subtype": "Policy/language", "level": "recommended" },
+      { "subtype": "Customer/target-customer", "level": "recommended", "focus": "who the newsletter and posts are written for" },
+      { "subtype": "Product/offerings", "level": "recommended" },
+      { "subtype": "Commercial/offers", "level": "recommended" },
+      { "subtype": "Organization/overview", "level": "recommended" },
+      { "subtype": "Organization/web-and-social", "level": "recommended", "focus": "the accounts posts go to and the pages they link" }
+    ],
+    "network": {
+      "reads": { "fields": ["email"], "tags": ["Newsletter", "Unsubscribed"], "memos": ["Policy/consent"] },
+      "writes": { "tags": ["Unsubscribed"], "contacts": "never" }
+    },
+    "limits": { "budget_per_day_usd": 5, "tasks_per_cycle": 3 },
+    "host": { "name": "github-actions", "kind": "cron" }
+  },
+  "templates": {
+    "config": "content.config.md",
+    "playbook": "content.playbook.md",
+    "fills": {
+      "agent_name": "The name the person gives the agent, such as Kettlewell Content",
+      "company": "The company's name, as its readers know it",
+      "spec": "The confirmed agent spec, as JSON",
+      "channels": "One line per channel the person picked: the newsletter with its email provider, and each social account with its network, such as LinkedIn: the Kettlewell company page",
+      "cadence": "How often each channel publishes, such as a newsletter every other Thursday and two LinkedIn posts a week",
+      "audience_tag": "The contact tag that puts someone on the newsletter list, Newsletter by default",
+      "approvers": "Who may approve an issue or a post, by email",
+      "sign_off": "How the newsletter is signed, such as the team's name"
+    }
+  }
+}
