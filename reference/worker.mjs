@@ -3,25 +3,19 @@
 // fail visibly.
 
 import { readFileSync } from "node:fs";
-import { readiness } from "../blueprints/readiness.mjs";
 import { validate } from "../blueprints/validate.mjs";
 import { act, findOperation, pendingDraft, takesOwnWords } from "./act.mjs";
 import { decide } from "./decide.mjs";
+import { selfCheck } from "./selfcheck.mjs";
+import { kebab, parseSpec } from "./spec.mjs";
 import {
   PARK_TAG, blockFact, comment, createTask, getAll, memberId, noan, openTaskByExternalId, recentMemos, setAssignees, setStatus, setTags, tagId,
 } from "./noan.mjs";
 
 const read = (p) => JSON.parse(readFileSync(new URL(p, import.meta.url), "utf8"));
 const VOCABULARY = read("../subtype-guides/subtypes.json");
-const { guides: GUIDES } = read("../subtype-guides/write-guides.json");
 
-const kebab = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-
-export function parseSpec(config) {
-  const m = config.match(/^## Spec\s*\n+```json\n([\s\S]*?)\n```/m);
-  if (!m) throw new Error("The Config has no ## Spec block with a json fence");
-  return JSON.parse(m[1]);
-}
+export { parseSpec };
 
 // connect(spec) returns { adapters, intake }: the operations of every adapter but noan as
 // { [adapter id]: { [op]: (input, { idempotencyKey, task }) => result } }, and the steps that
@@ -56,12 +50,7 @@ export async function runCycle({ env = process.env, today = new Date().toISOStri
     else for (const step of intake) await step({ tag, agentId: identity.id, log });
 
     check("self-check");
-    const allFacts = await getAll("/facts");
-    const facts = allFacts.filter((f) => f.subtype);
-    const trusted = [...new Set(facts.filter((f) => f.subtypeFrom === "classifier").map((f) => f.subtype))];
-    const ready = readiness({ key: tag, spec }, facts.map((f) => ({
-      id: f.id, subtype: f.subtype, label: f.subtypeFrom, approved: Boolean(f.approvedAt), stack: null, content: f.content,
-    })), { vocabulary: VOCABULARY, guides: GUIDES, trusted, today });
+    const { allFacts, blocking } = await selfCheck({ spec, tag, today });
 
     check("tasks");
     // The API lists comments newest first, and pendingDraft and the model both read them oldest first.
@@ -74,7 +63,6 @@ export async function runCycle({ env = process.env, today = new Date().toISOStri
       && t.tags?.some((x) => x.name === tag)
       && (!t.tags?.some((x) => x.name === PARK_TAG) || pendingDraft(t, identity.id)?.reply));
 
-    const blocking = ready.needs.filter((n) => n.gate === "block");
     if (blocking.length) {
       await hold({ tag, fallbackEmail, tasks, blocking, log });
       return { status: "holding", blocking: blocking.map((n) => n.subtype), tasks: [] };
