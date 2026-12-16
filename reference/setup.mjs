@@ -4,7 +4,7 @@ import { execFileSync } from "node:child_process";
 import { chmodSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 
 export const KEYS = {
-  NOAN_API_KEY: { what: "the agent's own NOAN key", where: "NOAN's key screen, which your coding agent opens with the agent's name and stacks filled in" },
+  NOAN_API_KEY: { what: "the agent's own NOAN key", where: "NOAN's API keys page, which your coding agent opens with the agent's name, stacks and scopes filled in" },
   ANTHROPIC_API_KEY: { what: "the model", where: "https://platform.claude.com/settings/keys", prefix: "sk-ant-" },
   RESEND_API_KEY: { what: "email over Resend", where: "https://resend.com/api-keys", prefix: "re_" },
 };

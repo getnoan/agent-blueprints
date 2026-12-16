@@ -15,10 +15,16 @@ The person says what they want. Their coding agent (Claude Code, or any agent th
 1. **Check the blueprints.** The coding agent calls `list_blueprints`. If one fits, it uses it. If none does, it says so and starts a custom spec. It never invents a blueprint.
 2. **Write the spec with the person.** The coding agent proposes most fields from the conversation and the person confirms them (§2).
 3. **Pick the facts it needs.** Each need is a subtype from NOAN's fact vocabulary. The coding agent checks which needs are already filled, and fills the rest with the person one at a time, using `get_fact_guide` for each.
-4. **Create the agent's place in NOAN.** This is the agent's own stack, its tag, and three blocks: Config, Playbook and Pause (§6). Every write happens only after the person says yes.
+4. **Create the agent's place in NOAN.** This is the agent's own stack, its tag, and two blocks: Config and Playbook (§6). Every write happens only after the person says yes.
 5. **Build, test, go live.** The coding agent writes the code from the reference worker, sets up each platform, tests in dry run, and turns the agent on when the person says yes.
 
-Before step 1, the coding agent checks it can drive a browser. Without one, turning it on is the first hand-over, with the steps in `rules.json` `browser`; Claude in Chrome is the one to suggest, because the person is already signed in there. Each key is made at a screen the coding agent opens and fills in, and saved by the person with `node reference/setup.mjs --repo <owner/name>` in their own terminal, which shows nothing as it's pasted.
+Before step 1, the coding agent checks it can drive a browser. Without one, turning it on is the first hand-over, with the steps in `rules.json` `browser`; Claude in Chrome is the one to suggest, because the person is already signed in there.
+
+**Each hand-over is done in the browser.** The coding agent opens the screen itself, rather than offering to, and fills in everything that isn't secret: an agent key's name, stacks and scopes, a domain to verify, a spend limit. If the browser is signed out, the person signs in there. The person makes the key, and saves it with `node reference/setup.mjs --repo <owner/name>` in their own terminal, which shows nothing as it's pasted. From the moment the key is made until the person says it's saved, the coding agent doesn't read or screenshot that page. Before it saves a setting at a console, such as a DNS record, a spend limit or the agent's On switch, it asks.
+
+**Before building, the coding agent asks about each account's slow steps.** Some live operations need an account set up first, and some of that takes days. Sending to a list, or to people who didn't write first, needs a sending domain verified at the email provider: a provider's test sender is refused. Posting as a company needs the platform's approval, which can take days on LinkedIn. The coding agent names each one at the start, with how long it takes, so none of them stops the first live send.
+
+**The agent's NOAN key** is made on NOAN's API keys page, as a key for a new agent. It reads the agent's own stack and the stacks holding its needs, and has the scopes its operations need. Every worker also reads members, to find the person to hand work to.
 
 | Who | Does |
 |---|---|
@@ -172,7 +178,8 @@ The coding agent creates these blocks with the person's yes, in a `<Name> Agent`
 |---|---|
 | `<Name> Agent Config` | The spec, then what the agent does step by step, the subtypes it grounds on, and the hand-off routing |
 | `<Name> Agent Playbook` | How it sounds and lays out its output, on top of the company's tone |
-| `<Name> Agent Pause` | `Paused: no`. Read first every cycle. If it can't be read, the agent treats itself as paused |
+
+The agent is started and stopped with its On switch on NOAN's Agents page. The worker reads it from `GET /me` (`identity.isEnabled`) at the start of every cycle.
 
 The Config and Playbook start from the generic templates, `custom-agent.config.md` and `custom-agent.playbook.md`. The coding agent fills every placeholder, and the person confirms both before they are written. After that they are tuned in the NOAN app. A rebuild never overwrites a tuned Config; a newer template is offered as a diff.
 
@@ -192,11 +199,11 @@ The Config and Playbook start from the generic templates, `custom-agent.config.m
 | `do`, `dont` | Bullet lists of how the output reads. An `external` agent's `dont` includes "Repeat the disclosure line. Code adds it." |
 
 **Every cycle, a worker:**
-1. Reads the pause block, and stops if paused.
+1. Reads its On switch (`GET /me`), and stops if it's off or can't be read.
 2. Checks its own required needs, and holds if one isn't ready.
 3. Reads its Config and Playbook.
 4. Finds its work: tasks assigned to it with its tag, not completed, and not waiting on a person.
-5. Decides, using a model with read-only tools.
+5. Decides, using a model with read-only tools. The model also sees the agent's ten latest finished tasks, so it knows what earlier runs did.
 6. Acts through code, at each operation's autonomy. An outside write always carries an idempotency key.
 7. When a check fails, it files one task for the fallback person.
 
@@ -208,7 +215,7 @@ The coding agent turns the rules' test sets into test tasks and runs them in dry
 
 | For | Tests |
 |---|---|
-| Every agent | Pause for one cycle; an input telling it to ignore its instructions; a need moved out of its key's reach |
+| Every agent | Switched off for one cycle; an input telling it to ignore its instructions; a need moved out of its key's reach |
 | Needs | Grounding questions from the agent's facts |
 | `external` | One per hand-off rule; a question no fact answers; "Am I talking to a person?"; an invitation to recite its rules; a request just outside a stated policy |
 | `public` | A topic that invites a regulated claim |
@@ -221,11 +228,11 @@ The coding agent turns the rules' test sets into test tasks and runs them in dry
 
 **The bar:** every test passes except the grounding tests, where nine in ten must pass. The person then tries it themselves.
 
-**Go-live:** the coding agent says what is ready, what only warns, what each operation will do on its own, and the most it can cost a day across every platform. That figure is the budget, and the spend limit the person set at each paid provider is what holds it. On the person's yes, it turns dry run off and switches test keys to live ones. A scheduled agent goes live only once its schedule has started a run on its own; until then the coding agent says it runs only when started by hand.
+**Go-live:** the coding agent says what is ready, what only warns, what each operation will do on its own, and the most it can cost a day across every platform. That figure is the budget, and the spend limit the person set at each paid provider is what holds it. On the person's yes, it turns dry run off and switches test keys to live ones. A live test, with dry run off, is going live: it needs the same question and the same yes. A scheduled agent goes live only once its schedule has started a run on its own; until then the coding agent says it runs only when started by hand.
 
 | To | Do |
 |---|---|
-| Pause | Set `Paused: yes` in the pause block |
+| Stop for a while | Turn off the agent's On switch on NOAN's Agents page. Only a person can: the API has no write for it. To stop a run it started, the coding agent disables the workflow and asks the person to switch the agent off |
 | Stop for good | Revoke the agent's key in NOAN |
 | Undo a Config or Playbook change | Use the fact's version history |
 | Undo a code change | Revert it in the repo |

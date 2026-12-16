@@ -41,21 +41,22 @@ export function decisionPrompt({ config, playbook, spec }) {
   ].join("\n\n");
 }
 
-export function taskText(task, { agentId, memos = [] }) {
+export function taskText(task, { agentId, memos = [], history = [] }) {
   const comments = (task.comments ?? []).map((c) => `${c.creator?.id === agentId ? "You" : c.creator?.name ?? "Someone"}: ${c.content}`);
   return [
     `Task: ${task.title}`,
     task.details ? `Details:\n${task.details}` : "",
     comments.length ? `Comments, oldest first:\n${comments.join("\n\n")}` : "",
     memos.length ? `Earlier memos on this customer, newest first:\n${memos.map((m) => m.content).join("\n\n")}` : "",
+    history.length ? `Your latest finished tasks, newest first, with what you said on each:\n${history.map((h) => `- ${h}`).join("\n")}` : "",
   ].filter(Boolean).join("\n\n");
 }
 
-export async function decide({ task, config, playbook, spec, facts, agentId, memos = [], guidance = null, env = process.env }) {
+export async function decide({ task, config, playbook, spec, facts, agentId, memos = [], history = [], guidance = null, env = process.env }) {
   const base = (env.ANTHROPIC_BASE_URL || "https://api.anthropic.com").replace(/\/+$/, "");
   const key = env.ANTHROPIC_API_KEY || env.LLM_API_KEY;
   if (!key) throw new Error("ANTHROPIC_API_KEY is not set");
-  const messages = [{ role: "user", content: taskText(task, { agentId, memos }) + (guidance ? `\n\nA teammate's guidance for this attempt:\n${guidance}` : "") }];
+  const messages = [{ role: "user", content: taskText(task, { agentId, memos, history }) + (guidance ? `\n\nA teammate's guidance for this attempt:\n${guidance}` : "") }];
   for (let turn = 0; turn < MAX_TURNS; turn++) {
     const res = await fetch(`${base}/v1/messages`, {
       method: "POST",

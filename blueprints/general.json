@@ -1,0 +1,71 @@
+{
+  "key": "general",
+  "version": 1,
+  "status": "draft",
+  "name": "General agent",
+  "summary": "Does what a teammate asks across the NOAN workspace, by a task on the board or an email to its address. Each person sees only the stacks the owner lets them see, and the owner approves every fact change.",
+  "spec": {
+    "purpose": "Do what a teammate asks across the business's NOAN workspace, with that person's reach, and answer where they asked.",
+    "profile": {
+      "triggers": [{ "kind": "task" }, { "kind": "event", "adapter": "mail-in" }],
+      "audience": "internal",
+      "runtime": ["worker"]
+    },
+    "adapters": [
+      {
+        "id": "noan",
+        "service": "noan",
+        "kind": "api",
+        "operations": [
+          { "op": "read facts", "class": "read" },
+          { "op": "read tasks", "class": "read" },
+          { "op": "read notes", "class": "read" },
+          { "op": "read contacts", "class": "read" },
+          { "op": "read assets", "class": "read" },
+          { "op": "create task", "class": "record" },
+          { "op": "update task", "class": "record" },
+          { "op": "write note", "class": "record" },
+          { "op": "create contact", "class": "record" },
+          { "op": "update contact", "class": "record" },
+          { "op": "write memo", "class": "record" },
+          { "op": "save asset", "class": "record" },
+          { "op": "create tag", "class": "record" },
+          { "op": "create stack", "class": "record" },
+          { "op": "create block", "class": "record" },
+          { "op": "propose fact change", "class": "record" }
+        ]
+      },
+      { "id": "mail-in", "kind": "email-in", "operations": [{ "op": "read new mail", "class": "read" }] },
+      { "id": "mail-out", "kind": "email-out", "operations": [{ "op": "reply", "class": "message", "autonomy": "within-rules" }] }
+    ],
+    "needs": [
+      { "subtype": "Organization/overview", "level": "required", "focus": "what the business is, so an answer starts from the right place" },
+      { "subtype": "Person/team", "level": "recommended", "focus": "who does what, by the name the team uses" },
+      { "subtype": "Policy/tone", "level": "recommended" }
+    ],
+    "disclosure": { "render": { "email": "Sent by an AI agent that works for the team." } },
+    "limits": { "budget_per_day_usd": 10, "tasks_per_cycle": 5 },
+    "host": { "name": "github-actions", "kind": "cron" },
+    "custom": {
+      "worker": "reference/general/run.mjs",
+      "workflow": "reference/general/workflow.yml",
+      "check": "reference/general/check.mjs",
+      "session": { "tool_calls": 25, "seconds": 120, "writes": 10 },
+      "other_agent_tags": []
+    }
+  },
+  "templates": {
+    "config": "general.config.md",
+    "playbook": "general.playbook.md",
+    "fills": {
+      "agent_name": "The name the person gives the agent, such as Kettlewell Desk",
+      "company": "The company's name, as the team calls it",
+      "spec": "The confirmed agent spec, as JSON. Put every other agent's task tag in custom.other_agent_tags when agents share one identity",
+      "mail_address": "The address the team emails the agent at, or the words no email address yet",
+      "default_reach": "What a team member with no line of their own can see: everything, or hide and the stack titles, separated by commas",
+      "member_lines": "One line per team member whose reach differs from the default: their email, a colon, then everything or hide and the stack titles. Leave empty when nobody differs",
+      "board_reach": "what everyone can see, or what the requester can see. The first is the default, because an answer on a task is read by the whole team",
+      "sign_off": "How answers are signed, such as the agent's name"
+    }
+  }
+}

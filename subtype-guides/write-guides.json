@@ -1614,7 +1614,7 @@
         "rules": [
           "What the address is for, a colon, then the address itself: 'Login: priya@shah-family.example', 'Billing: accounts@shah-family.example'",
           "Only addresses confirmed as this person's: a login seen in the app, a billing address matched in the payment system. A guess, or a colleague's address, is not one",
-          "Never the contact email itself, which stays on the contact"
+          "Never the contact's email, phone, LinkedIn or website, which stay on the contact"
         ]
       },
       "examples": {
@@ -1886,6 +1886,71 @@
     "Knowledge/forward-looking-statements": {
       "examples": {
         "good": "# Kettlewell forward-looking statements and legal notices\n\nThe legal notices Kettlewell Veterinary Group plc publishes with its results announcements, presentations and trading updates.\n\n## Forward-looking statements\nThis announcement contains forward-looking statements, including statements about guidance, acquisitions, health plan growth and margins. They are based on the directors' expectations and assumptions on the date of this announcement and involve risks and uncertainties that could cause actual results to differ materially, including client demand, vet recruitment and pay, drug prices, acquisitions and general economic conditions. Nothing in this announcement is a profit forecast. Kettlewell undertakes no obligation to update any forward-looking statement except as required by law or regulation.\n\n## Non-GAAP measures\nKettlewell uses alternative performance measures, including adjusted EBITDA and adjusted profit before tax, to assess performance. They are not defined under IFRS, may not be comparable with similarly titled measures at other companies, and are reconciled to the nearest IFRS measure in the announcement.\n\n## Other notices\nThis announcement contains inside information for the purposes of the UK Market Abuse Regulation.\n\nAs of 2026-11-05."
+      }
+    },
+    "Person/identity": {
+      "item": {
+        "kind": "bullet",
+        "fields": [
+          "detail",
+          "value"
+        ],
+        "in": [
+          "## Details"
+        ],
+        "rules": [
+          "What the detail is, a colon, then the detail: 'Addressed as: Dr Shah', 'Languages: English, Gujarati', 'Based in: Harrogate', 'Time zone: Europe/London'",
+          "Only what the person said or the team confirmed",
+          "Never their name or alias, which stay on the contact"
+        ]
+      },
+      "examples": {
+        "good": "# Priya Shah identity\n\nPriya Shah is a Kettlewell client who pays for her family's pet health plans.\n\n## Details\n- Addressed as: Dr Shah\n- Languages: English, Gujarati\n- Based in: Harrogate\n- Time zone: Europe/London\n\nAs of 2026-11-10.\nReview by 2027-11-10."
+      }
+    },
+    "Person/roles": {
+      "item": {
+        "kind": "bullet",
+        "fields": [
+          "label",
+          "detail"
+        ],
+        "in": [
+          "## Role"
+        ],
+        "rules": [
+          "A label, a colon, then the detail: 'Function: herd health', 'Reports to: Ruth Ellis, owner', 'Decides: the herd health contract'",
+          "One employer per fact. A second employer is a second fact",
+          "Never the job title or the start and end dates, which stay on the contact's company role"
+        ]
+      },
+      "examples": {
+        "good": "# Mark Ellis role at Dalesview Farms\n\nMark Ellis buys veterinary services from Kettlewell for the Dalesview Farms dairy herd.\n\n## Role\n- Function: herd health and farm operations\n- Reports to: Ruth Ellis, owner\n- Decides: the herd health contract and the vaccine schedule\n\nAs of 2026-11-01.\nReview by 2027-05-01."
+      }
+    },
+    "Person/situation": {
+      "examples": {
+        "good": "# Priya Shah move to York\n\nPriya Shah is a Kettlewell client who pays for her family's pet health plans.\n\n## Change\nPriya Shah moves from Harrogate to York on 2027-01-15. She has asked for her family's pets to be seen at the Kettlewell York practice from that date.\n\nAs of 2026-11-10.\nValid until 2027-02-15."
+      }
+    },
+    "Person/relationship": {
+      "examples": {
+        "good": "# Hannah Cole relationship\n\nDr Hannah Cole is an equine vet who refers horse owners to Kettlewell.\n\n## Source\nIntroducer: Tom Whitby, a Kettlewell vet, who trained with her in Edinburgh.\n\n## History\nShe has referred 14 owners to the Ripon practice since March 2025, and spoke at the Kettlewell owners' evening in June 2026.\n\nAs of 2026-11-10."
+      }
+    },
+    "Process/stage": {
+      "examples": {
+        "good": "# Mark Ellis stage in farm contracts\n\nMark Ellis buys veterinary services from Kettlewell for the Dalesview Farms dairy herd.\n\n## Stage\nFarm contracts pipeline: proposal sent on 2026-10-28.\n\n## Owner\nBen Hall, practice manager.\n\nAs of 2026-11-10."
+      }
+    },
+    "Policy/consent": {
+      "examples": {
+        "good": "# Priya Shah consent for the newsletter\n\nPriya Shah is a Kettlewell client who pays for her family's pet health plans.\n\n## Permission\nNewsletter: refused from 2026-10-02.\n\n## Basis\nShe clicked unsubscribe in the October 2026 newsletter on 2026-10-02.\n\nAs of 2026-10-02."
+      }
+    },
+    "Strategy/assessment": {
+      "examples": {
+        "good": "# Mark Ellis assessment for farm health plans\n\nMark Ellis runs herd health at Dalesview Farms and was judged against Kettlewell's farm health plan offer.\n\n## Judgment\nStrong fit, tier 1. Dalesview has 240 dairy cows, inside the plan's range of 100 to 400 head, and Mark decides the herd health contract.\n\n## Judged by\nBen Hall, practice manager, against the target customer fact for farm health plans, on 2026-11-05.\n\nAs of 2026-11-05.\nReview by 2027-05-05."
       }
     }
   }
