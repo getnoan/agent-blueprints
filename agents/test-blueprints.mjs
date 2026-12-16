@@ -88,6 +88,11 @@ const digestRequired = readiness(blueprints["weekly-digest"], [], opts).needs.fi
 check(digestRequired.length === 2 && digestRequired.includes("Strategy/goals") && digestRequired.includes("Person/team"),
   `weekly-digest has two required needs, goals and team (got ${digestRequired})`);
 
+// Website chat is external, so the audience adds hand-off rules and disclosure to its six.
+const chatRequired = readiness(blueprints["website-chat"], [], opts).needs.filter((n) => n.level === "required").map((n) => n.subtype);
+check(chatRequired.length === 8 && chatRequired.includes("Agent/disclosure") && chatRequired.includes("Commercial/pricing"),
+  `website-chat has eight required needs, disclosure and pricing among them (got ${chatRequired})`);
+
 const allButHandOff = csRequired.filter((s) => s !== "Process/hand-off-rules").map((s, i) => fact(`f${i}`, s));
 let r = readiness(cs, allButHandOff, opts);
 check(!r.ready && r.needs.filter((n) => n.gate === "block").map((n) => n.subtype).join() === "Process/hand-off-rules",

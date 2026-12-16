@@ -1,0 +1,90 @@
+{
+  "key": "website-chat",
+  "version": 1,
+  "name": "Website chat agent",
+  "summary": "Answers visitors in a chat widget on the company's website, from the business's facts, and hands what needs a person to the right one.",
+  "spec": {
+    "purpose": "Answer visitors on the website from the business's facts, and hand what needs a person to the right one.",
+    "profile": {
+      "triggers": [
+        { "kind": "conversation", "surface": "chat-widget", "access": "anyone", "verify": "none" }
+      ],
+      "audience": "external",
+      "runtime": ["service"]
+    },
+    "adapters": [
+      {
+        "id": "noan",
+        "service": "noan",
+        "kind": "api",
+        "operations": [
+          { "op": "read facts", "class": "read" },
+          { "op": "find or create contact", "class": "record" },
+          { "op": "write memo", "class": "record" },
+          { "op": "create task", "class": "record" }
+        ]
+      },
+      {
+        "id": "widget",
+        "kind": "chat-widget",
+        "delivery": "stream",
+        "operations": [
+          { "op": "reply", "class": "message" }
+        ]
+      },
+      {
+        "id": "model",
+        "service": "anthropic",
+        "kind": "api",
+        "operations": [
+          { "op": "write reply", "class": "compute" }
+        ]
+      }
+    ],
+    "needs": [
+      { "subtype": "Product/offerings", "level": "required" },
+      { "subtype": "Commercial/pricing", "level": "required" },
+      { "subtype": "Product/faqs", "level": "required", "focus": "what visitors ask before they buy" },
+      { "subtype": "Organization/contact-and-hours", "level": "required" },
+      { "subtype": "Policy/privacy", "level": "required" },
+      { "subtype": "Policy/tone", "level": "required" },
+      { "subtype": "Organization/overview", "level": "recommended" },
+      { "subtype": "Product/features", "level": "recommended" },
+      { "subtype": "Product/how-it-works", "level": "recommended" },
+      { "subtype": "Product/integrations", "level": "recommended" },
+      { "subtype": "Product/limitations", "level": "recommended" },
+      { "subtype": "Customer/objections", "level": "recommended" },
+      { "subtype": "Customer/case-studies", "level": "recommended" },
+      { "subtype": "Process/booking", "level": "recommended" },
+      { "subtype": "Product/manual", "level": "recommended", "focus": "the setup and how-to questions visitors ask" },
+      { "subtype": "Policy/language", "level": "recommended" }
+    ],
+    "network": {
+      "reads": { "fields": ["email"], "tags": ["Customer"] },
+      "writes": { "memos": ["Customer/support-cases"], "contacts": "always" }
+    },
+    "disclosure": {
+      "render": { "chat-widget": "You're chatting with an AI assistant. A person picks up anything it can't answer." }
+    },
+    "limits": {
+      "budget_per_day_usd": 10,
+      "sessions_concurrent": 20,
+      "turns_per_visitor_per_day": 40,
+      "allowed_origins": []
+    },
+    "host": { "name": "render-web-service", "kind": "web-service", "plan": "starter" }
+  },
+  "templates": {
+    "config": "website-chat.config.md",
+    "playbook": "website-chat.playbook.md",
+    "fills": {
+      "agent_name": "The name the person gives the agent, such as Kettlewell Chat",
+      "company": "The company's name, as visitors know it",
+      "customer_tag": "The tag on a paying customer's contact, such as Customer",
+      "spec": "The confirmed agent spec, as JSON",
+      "turns": "spec.limits.turns_per_visitor_per_day",
+      "routing_rows": "One table row per name in the hand-off rules fact: the name, then a member's email. A live visitor can't wait for another agent's schedule, so every row is a person",
+      "fallback": "A member's email: the confirmed spec's handoff.fallback, or its owner when the person sets no fallback. Both are filled at setup, not in this blueprint"
+    }
+  }
+}
