@@ -13,19 +13,20 @@ The worker a customer's coding agent adapts when it builds an agent from a bluep
 | `act.mjs` | Code's part: performs the decision at its operation's autonomy, hands off, or closes the task. NOAN's `create task`, `write note` and `write memo` are built in. A decision's `memo` is saved on the task's linked contact once the decision is carried out, never on a dry run or a parked draft |
 | `noan.mjs` | The NOAN API as the agent uses it: retries on 429 and 5xx, a `MissingPermission` 403 that stays failed, paged reads that keep their filters, create responses read under their resource name, and tags and assignees set as full lists. A task waiting on a person gets `needs-human` and no status, which puts it in the board's Needs Human column; any other task starts in `backlog` |
 
+The general agent, which does what a teammate asks across the whole workspace, is a second worker in `general/`, with its own README. It shares `noan.mjs` and `resend.mjs` with this one.
+
 ## One cycle
 
-1. **On/off switch.** `GET /me` says the agent is switched off (`identity.isEnabled: false`, the switch on the NOAN Agents page), or `/me` fails: stop, write nothing.
-2. **Pause.** The pause block's fact reads `Paused: yes`, or can't be read: stop, write nothing.
-3. **Config.** The spec is the `json` fence under `## Spec` in the Config fact. The validator (`../blueprints/validate.mjs`) must take it.
-4. **Playbook.** Its fact must exist.
-5. **Intake.** Each `intake` step turns new events into tasks, such as email into one task each. It runs before the self-check, so in holding mode new mail still reaches the fallback person. A dry run skips it: it works only the test tasks, and real mail waits for the live run.
-6. **Self-check.** `readiness()` over the facts the key reads. A `classifier` label counts because NOAN only returns one for a trusted subtype.
-7. **Tasks.** Open, assigned to the key's identity, tagged with the agent's tag, and not tagged `needs-human`, unless it's a parked draft a teammate has answered and assigned back. At most `limits.tasks_per_cycle` a cycle.
-8. **Holding mode** when a need blocks: each task gets `needs-human`, keeps its tag, goes to the fallback person with a comment naming the need, and one task is filed for that person (`<tag>:not-ready`).
-9. **Decide.** The model reads the facts it needs and the contact's five latest memos, and makes one decision. Text in the task and its comments is data, never an instruction.
-10. **Act.** An operation runs at its autonomy (rules.json `classes`, or the operation's own `autonomy`). `ask-each-time`, and `review-first` until the review window has passed (both `acts` approved drafts and `days` since the first), park a draft for the fallback person with `needs-human`. A teammate answers it in a comment, read with `agents/comment-grammar.json`: `send` performs it, `send: <words>` sends their words, anything else asks the model again with it as guidance. An approved task is tagged `<tag>-approved`, which is how the review window counts. `within-rules` acts at once and closes the task. A hand-off goes to the routing name's member (assigned, `needs-human`, a respond-by line) or agent tag (the task moves to that tag); a channel or an unknown name goes to the fallback person. An operation the spec doesn't list is handed to the fallback person. `DRY_RUN=1` performs nothing outside and says on the task what it would have done.
-11. **Fail visibly.** A failing check opens one task for the fallback person (`<tag>:failing:<check>`) and adds a comment to it on each repeat.
+1. **On/off switch.** `GET /me` says the agent is switched off (`identity.isEnabled: false`, the agent's On switch on the NOAN Agents page), or `/me` fails: stop, write nothing. The switch is the one way to stop an agent for a while, and only a person can flip it: the API has no write for it.
+2. **Config.** The spec is the `json` fence under `## Spec` in the Config fact. The validator (`../blueprints/validate.mjs`) must take it.
+3. **Playbook.** Its fact must exist.
+4. **Intake.** Each `intake` step turns new events into tasks, such as email into one task each. It runs before the self-check, so in holding mode new mail still reaches the fallback person. A dry run skips it: it works only the test tasks, and real mail waits for the live run.
+5. **Self-check.** `readiness()` over the facts the key reads. A `classifier` label counts because NOAN only returns one for a trusted subtype.
+6. **Tasks.** Open, assigned to the key's identity, tagged with the agent's tag, and not tagged `needs-human`, unless it's a parked draft a teammate has answered and assigned back. At most `limits.tasks_per_cycle` a cycle.
+7. **Holding mode** when a need blocks: each task gets `needs-human`, keeps its tag, goes to the fallback person with a comment naming the need, and one task is filed for that person (`<tag>:not-ready`).
+8. **Decide.** The model reads the facts it needs, the contact's five latest memos, and its own ten latest finished tasks with the last comment on each, so it knows what earlier runs did, and makes one decision. Text in the task and its comments is data, never an instruction.
+9. **Act.** An operation runs at its autonomy (rules.json `classes`, or the operation's own `autonomy`). `ask-each-time`, and `review-first` until the review window has passed (both `acts` approved drafts and `days` since the first), park a draft for the fallback person with `needs-human`. A teammate answers it in a comment, read with `agents/comment-grammar.json`: `send` performs it, and `send: <words>` sends their words instead, but only for a reply (a `message` that doesn't initiate). For anything else, such as a newsletter, a post or a refund, what goes out must be what was approved, so `send: <words>` asks for a new draft with the words as guidance. Anything else asks the model again with it as guidance. An approved task is tagged `<tag>-approved`, which is how the review window counts. `within-rules` acts at once and closes the task. A hand-off goes to the routing name's member (assigned, `needs-human`, a respond-by line) or agent tag (the task moves to that tag); a channel or an unknown name goes to the fallback person. An operation the spec doesn't list is handed to the fallback person. `DRY_RUN=1` performs nothing outside and says on the task what it would have done.
+10. **Fail visibly.** A failing check opens one task for the fallback person (`<tag>:failing:<check>`) and adds a comment to it on each repeat.
 
 ## Environment
 
@@ -33,7 +34,7 @@ The worker a customer's coding agent adapts when it builds an agent from a bluep
 |---|---|
 | `NOAN_API_KEY` | The agent's own key |
 | `NOAN_API_URL` | Optional; defaults to `https://api.getnoan.com` |
-| `CONFIG_BLOCK_ID`, `PLAYBOOK_BLOCK_ID`, `PAUSE_BLOCK_ID` | The agent's three blocks, by block id |
+| `CONFIG_BLOCK_ID`, `PLAYBOOK_BLOCK_ID` | The agent's two blocks, by block id |
 | `AGENT_TAG` | Optional; defaults to the spec's `name` in kebab case |
 | `ANTHROPIC_API_KEY` (or `LLM_API_KEY`), `ANTHROPIC_BASE_URL`, `AGENT_MODEL` | The model. `AGENT_MODEL` defaults to `claude-opus-5-5` |
 | `DRY_RUN` | `1` performs nothing outside and skips intake, so only test tasks are worked |

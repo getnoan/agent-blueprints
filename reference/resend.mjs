@@ -23,7 +23,8 @@ export const bareEmail = (addr) => String(addr ?? "").match(/<?([^<>\s]+@[^<>\s]
 const stripHtml = (html) => String(html ?? "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
 
 // Mail to `address` from the last `days` days, each turned into one task tagged for the agent.
-export async function intake({ address, tag, agentId, days = 3, log = console.log }) {
+// Mail that `accept` turns down becomes no task.
+export async function intake({ address, tag, agentId, days = 3, accept = () => true, log = console.log }) {
   const since = Date.now() - days * 86400000;
   const own = address.toLowerCase();
   const mail = ((await resend("GET", "/emails/receiving?limit=100")).data ?? [])
@@ -35,6 +36,7 @@ export async function intake({ address, tag, agentId, days = 3, log = console.lo
     const externalId = `resend:${m.id}`;
     if ((await getAll(`/tasks?external_id=${encodeURIComponent(externalId)}`)).some((t) => t.externalId === externalId)) continue;
     const full = await resend("GET", `/emails/receiving/${m.id}`);
+    if (!(await accept(full))) continue;
     const body = full.text?.trim() || stripHtml(full.html);
     const long = body.length > DETAILS_ROOM;
     const id = await createTask({
@@ -52,6 +54,8 @@ export async function intake({ address, tag, agentId, days = 3, log = console.lo
   if (created) log(`${created} email(s) became tasks`);
   return created;
 }
+
+export const receivedEmail = (id) => resend("GET", `/emails/receiving/${encodeURIComponent(id)}`);
 
 // The `reply` operation. `disclosure` is the spec's disclosure.render.email line, which every
 // reply carries; TEST_RECIPIENT, when set, gets the mail instead of the customer, and is the

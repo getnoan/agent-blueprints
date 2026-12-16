@@ -30,6 +30,12 @@ export function findOperation(spec, adapter, op) {
   return o ? { adapter: a, operation: o } : null;
 }
 
+// A teammate's own words replace a draft only on a reply. A newsletter, a post or a refund goes
+// out exactly as it was approved.
+export function takesOwnWords(operation) {
+  return operation?.class === "message" && !operation.initiates;
+}
+
 export function autonomyOf(operation) {
   if (operation.autonomy) return operation.autonomy;
   const cls = RULES.classes[operation.class];
@@ -137,7 +143,10 @@ export async function act({ task, decision, spec, tag, agentId, fallbackEmail, a
   }
   if (drafts) {
     const draft = { adapter: decision.adapter, op: decision.op, input: decision.input ?? {}, ...(decision.memo ? { memo: decision.memo } : {}) };
-    await park(task, fallbackId, `Draft for your approval: ${what}. ${decision.summary}\n\n\`\`\`draft\n${JSON.stringify(draft, null, 2)}\n\`\`\`\n\nReply "send" to approve, "send: <your words>" to send your words instead, or "retry: <guidance>" for a new draft. Then assign it back to me.`);
+    const options = takesOwnWords(found.operation)
+      ? `Reply "send" to approve, "send: <your words>" to send your words instead, or "retry: <guidance>" for a new draft.`
+      : `Reply "send" to approve it exactly as it is, or "retry: <guidance>" for a new draft.`;
+    await park(task, fallbackId, `Draft for your approval: ${what}. ${decision.summary}\n\n\`\`\`draft\n${JSON.stringify(draft, null, 2)}\n\`\`\`\n\n${options} Then assign it back to me.`);
     return "draft";
   }
   const result = await perform({ ...found, input: decision.input ?? {}, idempotencyKey: `${task.id}:${what}`, adapters, fallbackId, task });

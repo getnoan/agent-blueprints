@@ -1,11 +1,11 @@
-// One cycle of an agent built from a blueprint: the on/off switch, pause,
+// One cycle of an agent built from a blueprint: the on/off switch, the
 // self-check, read the Config and Playbook, find its tasks, decide and act on each, and
 // fail visibly.
 
 import { readFileSync } from "node:fs";
 import { readiness } from "../blueprints/readiness.mjs";
 import { validate } from "../blueprints/validate.mjs";
-import { act, pendingDraft } from "./act.mjs";
+import { act, findOperation, pendingDraft, takesOwnWords } from "./act.mjs";
 import { decide } from "./decide.mjs";
 import {
   PARK_TAG, blockFact, comment, createTask, getAll, memberId, noan, openTaskByExternalId, recentMemos, setAssignees, setStatus, setTags, tagId,
@@ -23,10 +23,6 @@ export function parseSpec(config) {
   return JSON.parse(m[1]);
 }
 
-export function isPaused(pauseFact) {
-  return /^Paused:\s*yes\b/im.test(pauseFact);
-}
-
 // connect(spec) returns { adapters, intake }: the operations of every adapter but noan as
 // { [adapter id]: { [op]: (input, { idempotencyKey, task }) => result } }, and the steps that
 // turn events into tasks, each called with { tag, agentId }.
@@ -35,12 +31,6 @@ export async function runCycle({ env = process.env, today = new Date().toISOStri
   if (!me?.identity || me.identity.isEnabled === false) {
     log(me?.identity ? "Switched off in NOAN, so nothing runs" : "GET /me failed, so nothing runs");
     return { status: "switched-off" };
-  }
-
-  const pause = await blockFact(env.PAUSE_BLOCK_ID).catch(() => null);
-  if (!pause || isPaused(pause.content)) {
-    log(pause ? "Paused" : "The pause block can't be read, so nothing runs");
-    return { status: "paused" };
   }
 
   const configFact = await blockFact(env.CONFIG_BLOCK_ID);
@@ -92,17 +82,32 @@ export async function runCycle({ env = process.env, today = new Date().toISOStri
     const batch = tasks.slice(0, spec.limits?.tasks_per_cycle ?? tasks.length);
     log(`${batch.length} of ${tasks.length} task(s) to work`);
     check("act");
+    const history = batch.length ? await recentWork(tag, identity.id) : [];
     const outcomes = [];
     for (const task of batch) {
       const pending = pendingDraft(task, identity.id);
-      const approval = pending?.reply && ["send", "send_with_text"].includes(pending.reply.verb);
+      const verb = pending?.reply?.verb;
+      const ownWords = verb === "send_with_text" && takesOwnWords(findOperation(spec, pending.draft.adapter, pending.draft.op)?.operation);
+      const approval = verb === "send" || ownWords;
       const decision = approval
-        ? { decision: "operation", ...pending.draft, input: pending.reply.verb === "send_with_text" ? { ...pending.draft.input, text: pending.reply.payload } : pending.draft.input, summary: "Sent after a teammate approved the draft." }
-        : await decide({ task, config: configFact.content, playbook: playbook.content, spec, facts: allFacts, agentId: identity.id, memos: task.contacts?.[0] ? await recentMemos(task.contacts[0].id) : [], guidance: pending?.reply?.payload, env });
+        ? { decision: "operation", ...pending.draft, input: ownWords ? { ...pending.draft.input, text: pending.reply.payload } : pending.draft.input, summary: "Sent after a teammate approved the draft." }
+        : await decide({ task, config: configFact.content, playbook: playbook.content, spec, facts: allFacts, agentId: identity.id, memos: task.contacts?.[0] ? await recentMemos(task.contacts[0].id) : [], history, guidance: pending?.reply?.payload, env });
       outcomes.push({ task: task.title, outcome: await act({ task, decision, spec, tag, agentId: identity.id, fallbackEmail, adapters, dryRun: env.DRY_RUN === "1", approved: Boolean(approval), log }) });
     }
     return { status: "ready", outcomes };
   });
+}
+
+// The ten latest finished tasks the agent commented on, newest first, each with its last comment,
+// so the model knows what earlier runs already did.
+async function recentWork(tag, agentId) {
+  const at = (c) => Date.parse(c.createdAt) || 0;
+  return (await getAll(`/tasks?completed=true&tag_id=${await tagId(tag)}`))
+    .map((t) => ({ title: t.title, last: [...(t.comments ?? [])].sort((a, b) => at(b) - at(a)).find((c) => c.creator?.id === agentId), when: Date.parse(t.updatedAt ?? t.createdAt) || 0 }))
+    .filter((t) => t.last)
+    .sort((a, b) => b.when - a.when)
+    .slice(0, 10)
+    .map((t) => `${t.title}: ${t.last.content.replace(/```draft[\s\S]*?```/g, "").trim().slice(0, 300)}`);
 }
 
 // Holding mode: act on nothing, hand each task to the fallback person, and file one
@@ -125,7 +130,7 @@ async function hold({ tag, fallbackEmail, tasks, blocking, log }) {
 }
 
 // A failing check files one open task for the fallback person and adds to it on repeats.
-async function failVisibly({ tag, fallbackEmail, log }, body) {
+export async function failVisibly({ tag, fallbackEmail, log }, body) {
   let current = "start";
   try {
     return await body((name) => { current = name; });

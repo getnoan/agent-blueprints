@@ -1,8 +1,8 @@
 {
   "source": "AGENT-BLUEPRINTS-SUBTYPES.md",
   "counts": {
-    "total": 117,
-    "vocabulary": 117,
+    "total": 124,
+    "vocabulary": 124,
     "candidates": 0
   },
   "fields": {
@@ -11,7 +11,10 @@
     "Filled": "The floor, measured across every fact with that subtype. Below it the need reads `thin`",
     "Expires": "Only true until a date. Each fact must state a valid-until or review date; past it, the fact reads as stale",
     "Stack": "The default stack a new block goes into, created when first needed. Stacks only organize; who can read a fact is decided by team locks and the stacks an agent's key selects",
-    "Read by": "The agents that read it (codes below)"
+    "Read by": "The agents that read it (codes below)",
+    "Scope": "Contact subtypes only, from the Contact subtypes table: what a contact holds one fact per, or none for one fact per contact",
+    "Builds on": "Contact subtypes only, from the Contact subtypes table: the contact's own fields the fact sits beside and never repeats",
+    "Applies to": "Derived from Stack, not a column. `contact`: the fact is held on one contact as a contact fact, never in a block, and its Stack reads *the contact's block*. `fact`: every other subtype"
   },
   "readers": {
     "CS": {
@@ -101,6 +104,7 @@
       "shape": "text",
       "filled": "200 chars",
       "expires": false,
+      "appliesTo": "fact",
       "defaultStack": "Company",
       "readBy": [
         "CS",
@@ -120,6 +124,7 @@
       "shape": "text",
       "filled": "300 chars",
       "expires": false,
+      "appliesTo": "fact",
       "defaultStack": "Company",
       "readBy": [
         "WEB",
@@ -136,6 +141,7 @@
       "shape": "contact",
       "filled": "1 way to reach a person",
       "expires": false,
+      "appliesTo": "fact",
       "defaultStack": "Company",
       "readBy": [
         "CS",
@@ -153,6 +159,7 @@
       "shape": "list",
       "filled": "1 item",
       "expires": false,
+      "appliesTo": "fact",
       "defaultStack": "Company",
       "readBy": [
         "CS",
@@ -169,6 +176,7 @@
       "shape": "list",
       "filled": "3 items",
       "expires": false,
+      "appliesTo": "fact",
       "defaultStack": "Company",
       "readBy": [
         "WEB",
@@ -186,6 +194,7 @@
       "shape": "list",
       "filled": "3 items",
       "expires": false,
+      "appliesTo": "fact",
       "defaultStack": "Company",
       "readBy": [
         "SALES",
@@ -203,6 +212,7 @@
       "shape": "list",
       "filled": "2 items",
       "expires": false,
+      "appliesTo": "fact",
       "defaultStack": "People and HR",
       "readBy": [
         "TEAM"
@@ -218,6 +228,7 @@
       "shape": "list",
       "filled": "1 item",
       "expires": false,
+      "appliesTo": "fact",
       "defaultStack": "Investors",
       "readBy": [
         "INV"
@@ -233,6 +244,7 @@
       "shape": "list",
       "filled": "1 item",
       "expires": false,
+      "appliesTo": "fact",
       "defaultStack": "Company",
       "readBy": [
         "WEB",
@@ -250,6 +262,7 @@
       "shape": "list",
       "filled": "1 item",
       "expires": false,
+      "appliesTo": "fact",
       "defaultStack": "Company",
       "readBy": [
         "WEB",
@@ -267,6 +280,7 @@
       "shape": "link",
       "filled": "1 item",
       "expires": false,
+      "appliesTo": "fact",
       "defaultStack": "Company",
       "readBy": [
         "WEB",
@@ -283,6 +297,7 @@
       "shape": "link",
       "filled": "1 item",
       "expires": false,
+      "appliesTo": "fact",
       "defaultStack": "Company",
       "readBy": [
         "WEB",
@@ -300,6 +315,7 @@
       "shape": "list",
       "filled": "1 item",
       "expires": false,
+      "appliesTo": "fact",
       "defaultStack": "Company",
       "readBy": [
         "WEB",
@@ -317,6 +333,7 @@
       "shape": "list",
       "filled": "1 item",
       "expires": false,
+      "appliesTo": "fact",
       "defaultStack": "Operations",
       "readBy": [
         "TEAM"
@@ -332,6 +349,7 @@
       "shape": "list",
       "filled": "2 items",
       "expires": false,
+      "appliesTo": "fact",
       "defaultStack": "Company",
       "readBy": [
         "WEB",
@@ -350,6 +368,7 @@
       "shape": "text",
       "filled": "150 chars",
       "expires": false,
+      "appliesTo": "fact",
       "defaultStack": "Company",
       "readBy": [
         "INV",
@@ -367,6 +386,7 @@
       "shape": "rules",
       "filled": "1 item",
       "expires": false,
+      "appliesTo": "fact",
       "defaultStack": "Brand",
       "readBy": [
         "CONTENT",
@@ -383,6 +403,7 @@
       "shape": "list",
       "filled": "1 item",
       "expires": true,
+      "appliesTo": "fact",
       "defaultStack": "Company",
       "readBy": [
         "HIRE",
@@ -394,17 +415,111 @@
       "type": "Person",
       "name": "channels",
       "status": "vocabulary",
-      "definition": "One contact's addresses and what each is for: the logins they sign in with and the addresses they pay under, where they differ from the contact email. One fact per contact. How customers reach the company is `Organization/contact-and-hours`",
+      "definition": "One contact's addresses and what each is for: the logins they sign in with and the addresses they pay under, where they differ from the contact's email, phone, LinkedIn and website. One fact per contact. How customers reach the company is `Organization/contact-and-hours`",
       "purpose": "information",
       "shape": "contact",
       "filled": "1 item",
       "expires": true,
+      "appliesTo": "contact",
       "defaultStack": "*the contact's block*",
       "readBy": [
         "CS",
         "OUT",
         "TEAM"
+      ],
+      "scope": null,
+      "buildsOn": [
+        "email",
+        "phoneNumber",
+        "linkedin",
+        "website"
       ]
+    },
+    {
+      "key": "Person/identity",
+      "type": "Person",
+      "name": "identity",
+      "status": "vocabulary",
+      "definition": "Who one contact is beyond their name: how they want to be addressed, the languages they use, where they are based. One fact per contact",
+      "purpose": "information",
+      "shape": "list",
+      "filled": "1 item",
+      "expires": true,
+      "appliesTo": "contact",
+      "defaultStack": "*the contact's block*",
+      "readBy": [
+        "CS",
+        "OUT",
+        "TEAM"
+      ],
+      "scope": null,
+      "buildsOn": [
+        "name",
+        "alias"
+      ]
+    },
+    {
+      "key": "Person/roles",
+      "type": "Person",
+      "name": "roles",
+      "status": "vocabulary",
+      "definition": "One contact's role at one employer: what they do, who they report to and what they decide. One fact per employer. The company's own people are `Person/team`",
+      "purpose": "information",
+      "shape": "list",
+      "filled": "1 item",
+      "expires": true,
+      "appliesTo": "contact",
+      "defaultStack": "*the contact's block*",
+      "readBy": [
+        "OUT",
+        "SALES",
+        "TEAM"
+      ],
+      "scope": "employer",
+      "buildsOn": [
+        "companyRoles.role",
+        "companyRoles.joinedAt",
+        "companyRoles.leftAt"
+      ]
+    },
+    {
+      "key": "Person/situation",
+      "type": "Person",
+      "name": "situation",
+      "status": "vocabulary",
+      "definition": "One change in a contact's circumstances and the date it takes effect: a new job starting, a move, an event they are going to, a priority with an end date. One fact per change",
+      "purpose": "information",
+      "shape": "text",
+      "filled": "60 chars",
+      "expires": true,
+      "appliesTo": "contact",
+      "defaultStack": "*the contact's block*",
+      "readBy": [
+        "OUT",
+        "SALES",
+        "CS"
+      ],
+      "scope": "change",
+      "buildsOn": []
+    },
+    {
+      "key": "Person/relationship",
+      "type": "Person",
+      "name": "relationship",
+      "status": "vocabulary",
+      "definition": "How a contact came to the company and how the team knows them: the kind of source (campaign, form, event, introducer, inbound, existing network), which one, and what they have done together since. One fact per contact",
+      "purpose": "information",
+      "shape": "text",
+      "filled": "60 chars",
+      "expires": false,
+      "appliesTo": "contact",
+      "defaultStack": "*the contact's block*",
+      "readBy": [
+        "OUT",
+        "SALES"
+      ],
+      "scope": null,
+      "buildsOn": []
     },
     {
       "key": "Customer/target-customer",
@@ -416,6 +531,7 @@
       "shape": "text",
       "filled": "150 chars",
       "expires": false,
+      "appliesTo": "fact",
       "defaultStack": "Target Market",
       "readBy": [
         "OUT",
@@ -434,6 +550,7 @@
       "shape": "list",
       "filled": "2 items",
       "expires": false,
+      "appliesTo": "fact",
       "defaultStack": "Target Market",
       "readBy": [
         "OUT",
@@ -450,6 +567,7 @@
       "shape": "list",
       "filled": "3 items",
       "expires": false,
+      "appliesTo": "fact",
       "defaultStack": "Customer Proof",
       "readBy": [
         "WEB",
@@ -467,6 +585,7 @@
       "shape": "qa-list",
       "filled": "3 items",
       "expires": false,
+      "appliesTo": "fact",
       "defaultStack": "Target Market",
       "readBy": [
         "OUT",
@@ -483,6 +602,7 @@
       "shape": "text",
       "filled": "200 chars",
       "expires": false,
+      "appliesTo": "fact",
       "defaultStack": "Target Market",
       "readBy": [
         "OUT",
@@ -499,6 +619,7 @@
       "shape": "list",
       "filled": "3 items",
       "expires": false,
+      "appliesTo": "fact",
       "defaultStack": "Target Market",
       "readBy": [
         "OUT",
@@ -516,6 +637,7 @@
       "shape": "text",
       "filled": "300 chars",
       "expires": false,
+      "appliesTo": "fact",
       "defaultStack": "Customer Proof",
       "readBy": [
         "WEB",
@@ -533,6 +655,7 @@
       "shape": "list",
       "filled": "3 items",
       "expires": false,
+      "appliesTo": "fact",
       "defaultStack": "Customer Proof",
       "readBy": [
         "WEB",
@@ -550,6 +673,7 @@
       "shape": "text",
       "filled": "150 chars",
       "expires": false,
+      "appliesTo": "fact",
       "defaultStack": "Products and Services",
       "readBy": [
         "CS",
@@ -569,6 +693,7 @@
       "shape": "text",
       "filled": "200 chars",
       "expires": false,
+      "appliesTo": "fact",
       "defaultStack": "Products and Services",
       "readBy": [
         "CS",
@@ -585,6 +710,7 @@
       "shape": "qa-list",
       "filled": "5 items",
       "expires": false,
+      "appliesTo": "fact",
       "defaultStack": "Products and Services",
       "readBy": [
         "CS",
@@ -601,6 +727,7 @@
       "shape": "qa-list",
       "filled": "1 item",
       "expires": true,
+      "appliesTo": "fact",
       "defaultStack": "Products and Services",
       "readBy": [
         "CS"
@@ -616,6 +743,7 @@
       "shape": "list",
       "filled": "3 items",
       "expires": false,
+      "appliesTo": "fact",
       "defaultStack": "Products and Services",
       "readBy": [
         "WEB",
@@ -634,6 +762,7 @@
       "shape": "list",
       "filled": "2 items",
       "expires": false,
+      "appliesTo": "fact",
       "defaultStack": "Products and Services",
       "readBy": [
         "WEB",
@@ -652,6 +781,7 @@
       "shape": "text",
       "filled": "300 chars",
       "expires": false,
+      "appliesTo": "fact",
       "defaultStack": "Products and Services",
       "readBy": [
         "CS",
@@ -668,6 +798,7 @@
       "shape": "list",
       "filled": "1 item",
       "expires": false,
+      "appliesTo": "fact",
       "defaultStack": "Products and Services",
       "readBy": [
         "SALES",
@@ -685,6 +816,7 @@
       "shape": "list",
       "filled": "1 item",
       "expires": false,
+      "appliesTo": "fact",
       "defaultStack": "Products and Services",
       "readBy": [
         "CS",
@@ -701,6 +833,7 @@
       "shape": "list",
       "filled": "2 items",
       "expires": false,
+      "appliesTo": "fact",
       "defaultStack": "Products and Services",
       "readBy": [
         "CS",
@@ -717,6 +850,7 @@
       "shape": "list",
       "filled": "1 item",
       "expires": true,
+      "appliesTo": "fact",
       "defaultStack": "Products and Services",
       "readBy": [
         "SALES",
@@ -734,6 +868,7 @@
       "shape": "list",
       "filled": "1 item",
       "expires": false,
+      "appliesTo": "fact",
       "defaultStack": "Products and Services",
       "readBy": [
         "CONTENT",
@@ -750,6 +885,7 @@
       "shape": "list",
       "filled": "1 item",
       "expires": false,
+      "appliesTo": "fact",
       "defaultStack": "Products and Services",
       "readBy": [
         "CS",
@@ -768,6 +904,7 @@
       "shape": "text",
       "filled": "80 chars",
       "expires": false,
+      "appliesTo": "fact",
       "defaultStack": "Products and Services",
       "readBy": [
         "CS"
@@ -783,6 +920,7 @@
       "shape": "list",
       "filled": "1 item",
       "expires": true,
+      "appliesTo": "fact",
       "defaultStack": "Products and Services",
       "readBy": [
         "OUT",
@@ -800,6 +938,7 @@
       "shape": "rules",
       "filled": "1 item",
       "expires": false,
+      "appliesTo": "fact",
       "defaultStack": "Target Market",
       "readBy": [
         "OUT",
@@ -817,6 +956,7 @@
       "shape": "text",
       "filled": "100 chars",
       "expires": false,
+      "appliesTo": "fact",
       "defaultStack": "Products and Services",
       "readBy": [
         "SALES",
@@ -833,6 +973,7 @@
       "shape": "text",
       "filled": "150 chars",
       "expires": false,
+      "appliesTo": "fact",
       "defaultStack": "Products and Services",
       "readBy": [
         "SALES",
@@ -849,6 +990,7 @@
       "shape": "text",
       "filled": "150 chars",
       "expires": false,
+      "appliesTo": "fact",
       "defaultStack": "Strategy",
       "readBy": [
         "INV",
@@ -865,6 +1007,7 @@
       "shape": "list",
       "filled": "3 items",
       "expires": false,
+      "appliesTo": "fact",
       "defaultStack": "Products and Services",
       "readBy": [
         "CS",
@@ -882,6 +1025,7 @@
       "shape": "rules",
       "filled": "1 item",
       "expires": false,
+      "appliesTo": "fact",
       "defaultStack": "Agent Rules",
       "readBy": [
         "CS",
@@ -899,6 +1043,7 @@
       "shape": "text",
       "filled": "1 link or 100 chars",
       "expires": false,
+      "appliesTo": "fact",
       "defaultStack": "Products and Services",
       "readBy": [
         "MEET",
@@ -916,6 +1061,7 @@
       "shape": "rules",
       "filled": "1 item",
       "expires": false,
+      "appliesTo": "fact",
       "defaultStack": "Products and Services",
       "readBy": [
         "SALES",
@@ -933,6 +1079,7 @@
       "shape": "rules",
       "filled": "1 item",
       "expires": false,
+      "appliesTo": "fact",
       "defaultStack": "Products and Services",
       "readBy": [
         "CS"
@@ -948,6 +1095,7 @@
       "shape": "list",
       "filled": "3 items",
       "expires": false,
+      "appliesTo": "fact",
       "defaultStack": "Operations",
       "readBy": [
         "SALES"
@@ -963,6 +1111,7 @@
       "shape": "rules",
       "filled": "2 items",
       "expires": false,
+      "appliesTo": "fact",
       "defaultStack": "Agent Rules",
       "readBy": [
         "TEAM",
@@ -979,6 +1128,7 @@
       "shape": "list",
       "filled": "3 items",
       "expires": false,
+      "appliesTo": "fact",
       "defaultStack": "People and HR",
       "readBy": [
         "TEAM"
@@ -994,6 +1144,7 @@
       "shape": "list",
       "filled": "3 items",
       "expires": false,
+      "appliesTo": "fact",
       "defaultStack": "Company",
       "readBy": [
         "HIRE"
@@ -1009,10 +1160,31 @@
       "shape": "list",
       "filled": "3 items",
       "expires": false,
+      "appliesTo": "fact",
       "defaultStack": "Operations",
       "readBy": [
         "TEAM"
       ]
+    },
+    {
+      "key": "Process/stage",
+      "type": "Process",
+      "name": "stage",
+      "status": "vocabulary",
+      "definition": "Where one contact is in a pipeline or program the company runs, since when, and who owns them on the company's side. One fact per pipeline or program. The stages every customer goes through are `Process/sales-process` or `Process/customer-journey`",
+      "purpose": "information",
+      "shape": "text",
+      "filled": "40 chars",
+      "expires": false,
+      "appliesTo": "contact",
+      "defaultStack": "*the contact's block*",
+      "readBy": [
+        "OUT",
+        "SALES",
+        "TEAM"
+      ],
+      "scope": "pipeline",
+      "buildsOn": []
     },
     {
       "key": "Policy/refunds-and-cancellations",
@@ -1024,6 +1196,7 @@
       "shape": "rules",
       "filled": "1 item",
       "expires": false,
+      "appliesTo": "fact",
       "defaultStack": "Customer Policies",
       "readBy": [
         "CS",
@@ -1041,6 +1214,7 @@
       "shape": "rules",
       "filled": "1 item",
       "expires": false,
+      "appliesTo": "fact",
       "defaultStack": "Customer Policies",
       "readBy": [
         "CS",
@@ -1057,6 +1231,7 @@
       "shape": "text",
       "filled": "200 chars",
       "expires": false,
+      "appliesTo": "fact",
       "defaultStack": "Customer Policies",
       "readBy": [
         "CS",
@@ -1073,6 +1248,7 @@
       "shape": "link",
       "filled": "1 item",
       "expires": false,
+      "appliesTo": "fact",
       "defaultStack": "Customer Policies",
       "readBy": [
         "CS",
@@ -1089,6 +1265,7 @@
       "shape": "rules",
       "filled": "1 item",
       "expires": false,
+      "appliesTo": "fact",
       "defaultStack": "Customer Policies",
       "readBy": [
         "CS",
@@ -1105,6 +1282,7 @@
       "shape": "text",
       "filled": "150 chars",
       "expires": false,
+      "appliesTo": "fact",
       "defaultStack": "Brand",
       "readBy": [
         "CS",
@@ -1124,6 +1302,7 @@
       "shape": "rules",
       "filled": "3 items",
       "expires": false,
+      "appliesTo": "fact",
       "defaultStack": "Brand",
       "readBy": [
         "CS",
@@ -1142,6 +1321,7 @@
       "shape": "text",
       "filled": "200 chars",
       "expires": false,
+      "appliesTo": "fact",
       "defaultStack": "Customer Policies",
       "readBy": [
         "SALES",
@@ -1158,6 +1338,7 @@
       "shape": "text",
       "filled": "100 chars",
       "expires": false,
+      "appliesTo": "fact",
       "defaultStack": "Customer Policies",
       "readBy": [
         "CS",
@@ -1175,6 +1356,7 @@
       "shape": "text",
       "filled": "100 chars",
       "expires": false,
+      "appliesTo": "fact",
       "defaultStack": "Customer Policies",
       "readBy": [
         "CS",
@@ -1191,6 +1373,7 @@
       "shape": "text",
       "filled": "100 chars",
       "expires": false,
+      "appliesTo": "fact",
       "defaultStack": "People and HR",
       "readBy": [
         "TEAM"
@@ -1206,11 +1389,32 @@
       "shape": "rules",
       "filled": "3 items",
       "expires": false,
+      "appliesTo": "fact",
       "defaultStack": "Brand",
       "readBy": [
         "WEB",
         "CONTENT"
       ]
+    },
+    {
+      "key": "Policy/consent",
+      "type": "Policy",
+      "name": "consent",
+      "status": "vocabulary",
+      "definition": "What one contact allows or refuses, from when, and how they said so: being emailed, the newsletter, being quoted, use of their logo, being recorded. One fact per permission. The company's own data rules are `Policy/privacy`",
+      "purpose": "information",
+      "shape": "text",
+      "filled": "40 chars",
+      "expires": false,
+      "appliesTo": "contact",
+      "defaultStack": "*the contact's block*",
+      "readBy": [
+        "OUT",
+        "CONTENT",
+        "CS"
+      ],
+      "scope": "permission",
+      "buildsOn": []
     },
     {
       "key": "Metric/customer-results",
@@ -1222,6 +1426,7 @@
       "shape": "list",
       "filled": "2 items",
       "expires": false,
+      "appliesTo": "fact",
       "defaultStack": "Customer Proof",
       "readBy": [
         "WEB",
@@ -1239,6 +1444,7 @@
       "shape": "list",
       "filled": "2 items",
       "expires": false,
+      "appliesTo": "fact",
       "defaultStack": "Company",
       "readBy": [
         "WEB",
@@ -1257,6 +1463,7 @@
       "shape": "list",
       "filled": "3 items",
       "expires": false,
+      "appliesTo": "fact",
       "defaultStack": "Strategy",
       "readBy": [
         "INV",
@@ -1273,6 +1480,7 @@
       "shape": "list",
       "filled": "3 items",
       "expires": false,
+      "appliesTo": "fact",
       "defaultStack": "Strategy",
       "readBy": [
         "INV"
@@ -1288,6 +1496,7 @@
       "shape": "list",
       "filled": "1 item",
       "expires": false,
+      "appliesTo": "fact",
       "defaultStack": "Customer Proof",
       "readBy": [
         "WEB",
@@ -1304,6 +1513,7 @@
       "shape": "list",
       "filled": "200 chars",
       "expires": true,
+      "appliesTo": "fact",
       "defaultStack": "Financial Results",
       "readBy": [
         "RESULTS",
@@ -1320,6 +1530,7 @@
       "shape": "list",
       "filled": "300 chars",
       "expires": true,
+      "appliesTo": "fact",
       "defaultStack": "Financial Results",
       "readBy": [
         "RESULTS"
@@ -1335,6 +1546,7 @@
       "shape": "list",
       "filled": "300 chars",
       "expires": true,
+      "appliesTo": "fact",
       "defaultStack": "Financial Results",
       "readBy": [
         "RESULTS"
@@ -1350,6 +1562,7 @@
       "shape": "list",
       "filled": "300 chars",
       "expires": true,
+      "appliesTo": "fact",
       "defaultStack": "Financial Results",
       "readBy": [
         "RESULTS"
@@ -1365,6 +1578,7 @@
       "shape": "list",
       "filled": "200 chars",
       "expires": true,
+      "appliesTo": "fact",
       "defaultStack": "Financial Results",
       "readBy": [
         "RESULTS"
@@ -1380,6 +1594,7 @@
       "shape": "list",
       "filled": "150 chars",
       "expires": true,
+      "appliesTo": "fact",
       "defaultStack": "Financial Results",
       "readBy": [
         "RESULTS",
@@ -1396,6 +1611,7 @@
       "shape": "list",
       "filled": "150 chars",
       "expires": true,
+      "appliesTo": "fact",
       "defaultStack": "Financial Results",
       "readBy": [
         "RESULTS",
@@ -1412,6 +1628,7 @@
       "shape": "list",
       "filled": "150 chars",
       "expires": false,
+      "appliesTo": "fact",
       "defaultStack": "Financial Results",
       "readBy": [
         "RESULTS",
@@ -1428,6 +1645,7 @@
       "shape": "text",
       "filled": "150 chars",
       "expires": false,
+      "appliesTo": "fact",
       "defaultStack": "Brand",
       "readBy": [
         "OUT",
@@ -1445,6 +1663,7 @@
       "shape": "list",
       "filled": "3 items",
       "expires": false,
+      "appliesTo": "fact",
       "defaultStack": "Brand",
       "readBy": [
         "OUT",
@@ -1461,6 +1680,7 @@
       "shape": "list",
       "filled": "3 items",
       "expires": false,
+      "appliesTo": "fact",
       "defaultStack": "Brand",
       "readBy": [
         "CONTENT"
@@ -1476,6 +1696,7 @@
       "shape": "list",
       "filled": "1 item",
       "expires": false,
+      "appliesTo": "fact",
       "defaultStack": "Strategy",
       "readBy": [
         "TEAM",
@@ -1492,6 +1713,7 @@
       "shape": "text",
       "filled": "150 chars",
       "expires": false,
+      "appliesTo": "fact",
       "defaultStack": "Strategy",
       "readBy": [
         "SALES"
@@ -1507,6 +1729,7 @@
       "shape": "text",
       "filled": "200 chars",
       "expires": false,
+      "appliesTo": "fact",
       "defaultStack": "Strategy",
       "readBy": [
         "INV",
@@ -1523,6 +1746,7 @@
       "shape": "list",
       "filled": "2 items",
       "expires": false,
+      "appliesTo": "fact",
       "defaultStack": "Target Market",
       "readBy": [
         "OUT",
@@ -1539,6 +1763,7 @@
       "shape": "text",
       "filled": "100 chars",
       "expires": true,
+      "appliesTo": "fact",
       "defaultStack": "Investors",
       "readBy": [
         "INV"
@@ -1554,6 +1779,7 @@
       "shape": "text",
       "filled": "200 chars",
       "expires": false,
+      "appliesTo": "fact",
       "defaultStack": "Strategy",
       "readBy": [
         "TEAM",
@@ -1571,6 +1797,7 @@
       "shape": "qa-list",
       "filled": "3 items",
       "expires": false,
+      "appliesTo": "fact",
       "defaultStack": "Investors",
       "readBy": [
         "INV"
@@ -1586,6 +1813,7 @@
       "shape": "list",
       "filled": "1 item",
       "expires": false,
+      "appliesTo": "fact",
       "defaultStack": "Strategy",
       "readBy": [
         "TEAM",
@@ -1602,11 +1830,31 @@
       "shape": "list",
       "filled": "80 chars",
       "expires": true,
+      "appliesTo": "fact",
       "defaultStack": "Financial Results",
       "readBy": [
         "RESULTS",
         "INV"
       ]
+    },
+    {
+      "key": "Strategy/assessment",
+      "type": "Strategy",
+      "name": "assessment",
+      "status": "vocabulary",
+      "definition": "The company's judgment of one contact against a named offer or motion: fit or eligibility, tier or score, who judged it, against which fact, and when. One fact per motion. Acted on, never said to the person. Who the company sells to is `Customer/target-customer`",
+      "purpose": "instruction",
+      "shape": "text",
+      "filled": "60 chars",
+      "expires": true,
+      "appliesTo": "contact",
+      "defaultStack": "*the contact's block*",
+      "readBy": [
+        "OUT",
+        "SALES"
+      ],
+      "scope": "motion",
+      "buildsOn": []
     },
     {
       "key": "Risk/regulated-claims",
@@ -1618,6 +1866,7 @@
       "shape": "rules",
       "filled": "1 item",
       "expires": false,
+      "appliesTo": "fact",
       "defaultStack": "Agent Rules",
       "readBy": [
         "CONTENT",
@@ -1636,6 +1885,7 @@
       "shape": "list",
       "filled": "1 item",
       "expires": false,
+      "appliesTo": "fact",
       "defaultStack": "Customer Policies",
       "readBy": [
         "CS",
@@ -1652,6 +1902,7 @@
       "shape": "rules",
       "filled": "1 item",
       "expires": false,
+      "appliesTo": "fact",
       "defaultStack": "Agent Rules",
       "readBy": [
         "CS",
@@ -1669,6 +1920,7 @@
       "shape": "rules",
       "filled": "2 items",
       "expires": false,
+      "appliesTo": "fact",
       "defaultStack": "Agent Rules",
       "readBy": [
         "CS",
@@ -1685,6 +1937,7 @@
       "shape": "list",
       "filled": "2 items",
       "expires": false,
+      "appliesTo": "fact",
       "defaultStack": "Investors",
       "readBy": [
         "INV"
@@ -1700,6 +1953,7 @@
       "shape": "text",
       "filled": "50 chars",
       "expires": false,
+      "appliesTo": "fact",
       "defaultStack": "Agent Rules",
       "readBy": [
         "CS",
@@ -1718,6 +1972,7 @@
       "shape": "text",
       "filled": "300 chars",
       "expires": false,
+      "appliesTo": "fact",
       "defaultStack": "<agent name> Agent",
       "readBy": [
         "the agent it configures"
@@ -1733,6 +1988,7 @@
       "shape": "rules",
       "filled": "3 items",
       "expires": false,
+      "appliesTo": "fact",
       "defaultStack": "<agent name> Agent",
       "readBy": [
         "the agent it configures"
@@ -1748,6 +2004,7 @@
       "shape": "list",
       "filled": "1 item",
       "expires": false,
+      "appliesTo": "fact",
       "defaultStack": "Operations",
       "readBy": [
         "TEAM"
@@ -1763,6 +2020,7 @@
       "shape": "rules",
       "filled": "1 item",
       "expires": false,
+      "appliesTo": "fact",
       "defaultStack": "Agent Rules",
       "readBy": [
         "every agent"
@@ -1778,6 +2036,7 @@
       "shape": "text",
       "filled": "80 chars",
       "expires": true,
+      "appliesTo": "fact",
       "defaultStack": "Company",
       "readBy": [
         "EVENTS",
@@ -1796,6 +2055,7 @@
       "shape": "text",
       "filled": "80 chars",
       "expires": true,
+      "appliesTo": "fact",
       "defaultStack": "Company",
       "readBy": [
         "CONTENT",
@@ -1812,6 +2072,7 @@
       "shape": "text",
       "filled": "80 chars",
       "expires": true,
+      "appliesTo": "fact",
       "defaultStack": "Brand",
       "readBy": [
         "CONTENT",
@@ -1828,6 +2089,7 @@
       "shape": "list",
       "filled": "1 item",
       "expires": true,
+      "appliesTo": "fact",
       "defaultStack": "Company",
       "readBy": [
         "CS",
@@ -1845,6 +2107,7 @@
       "shape": "list",
       "filled": "3 items",
       "expires": false,
+      "appliesTo": "fact",
       "defaultStack": "Company",
       "readBy": [
         "INV",
@@ -1862,6 +2125,7 @@
       "shape": "list",
       "filled": "80 chars",
       "expires": true,
+      "appliesTo": "fact",
       "defaultStack": "Financial Results",
       "readBy": [
         "RESULTS"
@@ -1877,6 +2141,7 @@
       "shape": "list",
       "filled": "200 chars",
       "expires": true,
+      "appliesTo": "fact",
       "defaultStack": "Financial Results",
       "readBy": [
         "RESULTS"
@@ -1892,6 +2157,7 @@
       "shape": "list",
       "filled": "100 chars",
       "expires": true,
+      "appliesTo": "fact",
       "defaultStack": "Financial Results",
       "readBy": [
         "RESULTS"
@@ -1907,6 +2173,7 @@
       "shape": "qa-list",
       "filled": "3 items",
       "expires": false,
+      "appliesTo": "fact",
       "defaultStack": "Products and Services",
       "readBy": [
         "CS",
@@ -1924,6 +2191,7 @@
       "shape": "text",
       "filled": "200 chars",
       "expires": false,
+      "appliesTo": "fact",
       "defaultStack": "Brand",
       "readBy": [
         "CONTENT",
@@ -1940,6 +2208,7 @@
       "shape": "link",
       "filled": "1 item",
       "expires": false,
+      "appliesTo": "fact",
       "defaultStack": "Agent Rules",
       "readBy": [
         "CONTENT"
@@ -1955,6 +2224,7 @@
       "shape": "text",
       "filled": "200 chars",
       "expires": false,
+      "appliesTo": "fact",
       "defaultStack": "Brand",
       "readBy": [
         "CONTENT",
@@ -1972,6 +2242,7 @@
       "shape": "list",
       "filled": "3 items",
       "expires": false,
+      "appliesTo": "fact",
       "defaultStack": "Operations",
       "readBy": [
         "TEAM",
@@ -1988,6 +2259,7 @@
       "shape": "text",
       "filled": "300 chars",
       "expires": false,
+      "appliesTo": "fact",
       "defaultStack": "Financial Results",
       "readBy": [
         "RESULTS"

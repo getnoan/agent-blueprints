@@ -1,6 +1,7 @@
 // The reference worker's cycle, through its entry point against a local NOAN and a local
-// model: a paused or unreadable pause does nothing; only its own tagged tasks are worked; a
-// reply under review becomes a parked draft that "send" approves; a record acts at once; a
+// model: switched off on the Agents page, it does nothing; only its own tagged tasks are worked; a
+// reply under review becomes a parked draft that "send" approves, and a teammate's own words
+// replace a draft only on a reply; the model sees its own latest finished tasks; a record acts at once; a
 // hand-off assigns the routed person with needs-human and a respond-by line; DRY_RUN acts on
 // nothing outside; email over Resend becomes tasks and replies on its own thread; a blocking
 // need holds; and a failing check files one task and adds to it.
@@ -24,6 +25,7 @@ const ANA = { id: "m-ana", name: "Ana", email: "ana@kettlewell.example", role: "
 const MEMBERS = [PRIYA, ANA, AGENT];
 const spec = {
   ...blueprint.spec, name: "Kettlewell Help", owner: PRIYA.email, blueprint: "customer-service",
+  adapters: [...blueprint.spec.adapters, { id: "updates", kind: "email-out", operations: [{ op: "send update", class: "message", initiates: true }] }],
   handoff: { routing: { "the vet": ANA.email, Billing: "kettlewell-billing" } },
 };
 const config = `# Kettlewell Help Agent Config\n\n## Spec\n\n\`\`\`json\n${JSON.stringify(spec, null, 2)}\n\`\`\`\n\n## What you do\n\nAnswer customers.\n`;
@@ -80,7 +82,8 @@ const noanServer = await serve((req, url, input, send) => {
   if (req.method === "GET" && parts[0] === "tasks") {
     const ext = url.searchParams.get("external_id");
     const done = url.searchParams.get("completed") === "true";
-    return page(db.tasks.filter((t) => t.completed === done && (!ext || t.externalId === ext)).map((t) => ({ ...t, comments: [...t.comments].reverse() })));
+    const tagged = url.searchParams.get("tag_id");
+    return page(db.tasks.filter((t) => t.completed === done && (!ext || t.externalId === ext) && (!tagged || t.tags.some((x) => x.id === tagged))).map((t) => ({ ...t, comments: [...t.comments].reverse() })));
   }
   if (req.method === "POST" && parts[0] === "tasks" && !parts[1]) {
     const t = { id: id("task"), title: input.title, details: input.details, status: input.status, externalId: input.externalId ?? null, completed: false, createdAt: new Date().toISOString(), assignees: [], tags: [], contacts: [], comments: [] };
@@ -105,6 +108,7 @@ const DECISIONS = {
   "My cat hasn't eaten": { decision: "handoff", handoff_to: "the vet", respond_by: "within the hour", summary: "A health question." },
   "Invoice question": { decision: "handoff", handoff_to: "Billing", summary: "Billing owns invoices." },
   "Refund please": { decision: "operation", adapter: "stripe", op: "create refund", input: {}, summary: "Sam wants a refund." },
+  "Holiday update": { decision: "operation", adapter: "updates", op: "send update", input: { to: "sam@example.com", text: "We close at noon on 24 December." }, summary: "The holiday hours update." },
   "Thanks for the help": { decision: "done", summary: "Sam said thanks; nothing to do.", memo: "Sam said thanks." },
   "Email from Sam": { decision: "operation", adapter: "mail-out", op: "reply", input: { to: "someone-else@example.net", text: "We open 9 to 1 on Saturdays." }, summary: "Answered from the hours fact.", memo: "Sam asked about Saturday hours and was told 9 to 1." },
 };
@@ -120,9 +124,12 @@ const modelServer = await serve((req, url, input, send) => {
 
 process.env.NOAN_API_URL = `http://127.0.0.1:${noanServer.address().port}`;
 process.env.NOAN_API_KEY = "test-key";
-const env = { PAUSE_BLOCK_ID: "b-pause", CONFIG_BLOCK_ID: "b-config", PLAYBOOK_BLOCK_ID: "b-playbook", ANTHROPIC_API_KEY: "model-key", ANTHROPIC_BASE_URL: `http://127.0.0.1:${modelServer.address().port}` };
+const env = { CONFIG_BLOCK_ID: "b-config", PLAYBOOK_BLOCK_ID: "b-playbook", ANTHROPIC_API_KEY: "model-key", ANTHROPIC_BASE_URL: `http://127.0.0.1:${modelServer.address().port}` };
 const mails = [];
-const adapters = { "mail-out": { reply: async (input, { idempotencyKey }) => { mails.push({ ...input, idempotencyKey }); return `replied to ${input.to}`; } } };
+const adapters = {
+  "mail-out": { reply: async (input, { idempotencyKey }) => { mails.push({ ...input, idempotencyKey }); return `replied to ${input.to}`; } },
+  updates: { "send update": async (input) => { mails.push({ ...input, update: true }); return `sent the update to ${input.to}`; } },
+};
 const lines = [];
 const run = (extra = {}) => runCycle({ env: { ...env, ...extra }, today: "2026-11-25", connect: () => ({ adapters }), log: (l) => lines.push(l) });
 const has = (t, name) => t.tags.some((x) => x.name === name);
@@ -136,11 +143,6 @@ r = await run();
 check(r.status === "switched-off" && db.writes.length === 0, `a failing GET /me stops the cycle with no writes (got ${r.status})`);
 meDown = false;
 
-// No pause fact: nothing runs and nothing is written.
-r = await run();
-check(r.status === "paused" && db.writes.length === 0, `an unreadable pause block stops the cycle with no writes (got ${r.status})`);
-
-fact("b-pause", "Paused: yes");
 fact("b-config", config);
 fact("b-playbook", "# Kettlewell Help Playbook\n\nWarm and brief.");
 task("Reply to Sam about Saturday hours");
@@ -148,11 +150,8 @@ task("Someone else's tagged task", { assignees: [PRIYA] });
 task("Another agent's task", { tags: ["kettlewell-billing"] });
 task("Parked already", { tags: ["kettlewell-help", "needs-human"] });
 task("Done already", { completed: true });
-r = await run();
-check(r.status === "paused" && db.writes.length === 0 && asked.length === 0, "Paused: yes stops the cycle with no writes and no model call");
 
 // Ready: only Sam's task is worked. A reply starts at review-first, so it becomes a draft parked to Priya.
-db.facts[0].content = "Paused: no";
 for (const s of required) fact(`b-${s}`, guides[s].examples.good, { subtype: s, subtypeFrom: "pinned" });
 r = await run();
 const sam = byTitle("Reply to Sam");
@@ -193,6 +192,24 @@ const before = asked.length;
 await run();
 check(asked.length > before && asked.at(-1).includes("mention the Boxing Day closure") && sam3.comments.filter((c) => c.content.includes("```draft")).length === 2,
   "retry asks the model again with the guidance and parks a new draft");
+check(asked.at(-1).includes("Your latest finished tasks") && asked.at(-1).includes("- Reply to Sam about Saturday hours: replied to sam@example.com")
+  && !asked.at(-1).includes("Done already"), "the model sees its own latest finished tasks and what it said on each, and not other tasks");
+
+// An update starts at ask-each-time and goes out exactly as approved: "send: <words>" asks for a new draft.
+const update = task("Holiday update for Sam");
+await run();
+check(update.comments.at(-1).content.includes('"send" to approve it exactly as it is') && !update.comments.at(-1).content.includes("send: <your words>"),
+  "a draft that isn't a reply doesn't offer to send other words");
+handBack(update);
+says(update, PRIYA, "send: We're shut all of Christmas week.");
+const askedBeforeUpdate = asked.length, mailsBeforeUpdate = mails.length;
+await run();
+check(mails.length === mailsBeforeUpdate && asked.length > askedBeforeUpdate && asked.at(-1).includes("We're shut all of Christmas week.")
+  && update.comments.filter((c) => c.content.includes("```draft")).length === 2, "send: <words> on an update drafts again with the words as guidance, and sends nothing");
+handBack(update);
+says(update, PRIYA, "send");
+await run();
+check(mails.at(-1)?.update && mails.at(-1).text === "We close at noon on 24 December." && update.completed, "send on the new draft sends it as drafted");
 
 // A record acts at once; a hand-off routes; an unknown operation and a channel go to the fallback person; done closes.
 task("Log a follow-up for Sam");
@@ -337,4 +354,4 @@ noanServer.close();
 modelServer.close();
 resendServer.close();
 if (failures) { console.error(`${failures} failure(s)`); process.exit(1); }
-console.log("ok: the reference worker stops when switched off, pauses, works only its own tasks, drafts, sends on approval, acts, hands off, dry-runs, turns email into tasks and replies on its thread, holds, and files one task per failing check");
+console.log("ok: the reference worker stops when switched off, works only its own tasks, drafts, sends on approval, acts, hands off, dry-runs, turns email into tasks and replies on its thread, holds, and files one task per failing check");
