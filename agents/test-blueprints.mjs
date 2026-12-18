@@ -40,7 +40,7 @@ for (const b of Object.values(blueprints)) {
   const needs = new Set([...keys, ...(AUDIENCE_NEEDS[b.spec.profile.audience] || [])]);
   const fills = new Set(Object.keys(b.templates.fills));
   const used = new Set();
-  for (const part of ["config", "playbook"]) {
+  for (const part of ["config", "playbook"].filter((p) => b.templates[p])) {
     const text = readFileSync(new URL(`../blueprints/${b.templates[part]}`, import.meta.url), "utf8");
     for (const [, name] of text.matchAll(/\{\{(\w+)\}\}/g)) {
       used.add(name);
@@ -92,6 +92,28 @@ check(digestRequired.length === 2 && digestRequired.includes("Strategy/goals") &
 const chatRequired = readiness(blueprints["website-chat"], [], opts).needs.filter((n) => n.level === "required").map((n) => n.subtype);
 check(chatRequired.length === 8 && chatRequired.includes("Agent/disclosure") && chatRequired.includes("Commercial/pricing"),
   `website-chat has eight required needs, disclosure and pricing among them (got ${chatRequired})`);
+
+// Meetings writes no words of its own, so it has a Config template and no Playbook, and the
+// audience adds hand-off rules and disclosure to its three.
+const facts = (b) => b.spec.adapters.flatMap((a) => a.operations).filter((o) => o.class === "facts");
+const research = blueprints.research;
+const researchRequired = readiness(research, [], opts).needs.filter((n) => n.level === "required").map((n) => n.subtype);
+check(researchRequired.length === 2 && researchRequired.includes("Organization/overview") && researchRequired.includes("Customer/target-customer"),
+  `research has two required needs, overview and target customer (got ${researchRequired})`);
+check(facts(research).length === 1, "research has one facts operation, which follows the key's approval setting");
+for (const k of ["Strategy/market", "Strategy/competitors"]) {
+  check(research.spec.needs.find((n) => n.subtype === k)?.level === "recommended", `research reads ${k} before refreshing it, and an org without one is not blocked`);
+}
+const upkeep = blueprints["fact-upkeep"];
+check(facts(upkeep).length === 0, "fact-upkeep never writes a fact");
+check(upkeep.spec.adapters.flatMap((a) => a.operations).some((o) => o.op === "comment on a block" && o.class === "record"), "fact-upkeep hands a finding on as a block comment");
+check(upkeep.spec.needs.filter((n) => n.level === "required").length === 1, "fact-upkeep has one required need");
+
+const meetings = blueprints.meetings;
+const meetingsRequired = readiness(meetings, [], opts).needs.filter((n) => n.level === "required").map((n) => n.subtype);
+check(meetingsRequired.length === 5 && meetingsRequired.includes("Process/booking") && meetingsRequired.includes("Process/hand-off-rules"),
+  `meetings has five required needs, booking and hand-off rules among them (got ${meetingsRequired})`);
+check(meetings.templates.config && !meetings.templates.playbook, "meetings has a Config template and no Playbook");
 
 const allButHandOff = csRequired.filter((s) => s !== "Process/hand-off-rules").map((s, i) => fact(`f${i}`, s));
 let r = readiness(cs, allButHandOff, opts);

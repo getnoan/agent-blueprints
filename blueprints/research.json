@@ -1,0 +1,59 @@
+{
+  "key": "research",
+  "version": 1,
+  "name": "Market research",
+  "summary": "Once a month, researches the company's market and competitors on the web, refreshes its market and competitor facts from what it finds, and emails the team a briefing of what changed and what to discuss.",
+  "spec": {
+    "purpose": "Keep the company's facts about its market and competitors current, from sources it fetched, and tell the team what changed and why it matters.",
+    "profile": {
+      "triggers": [{ "kind": "schedule", "every": "1st mon 07:00" }, { "kind": "task" }],
+      "audience": "internal",
+      "runtime": ["worker"]
+    },
+    "adapters": [
+      {
+        "id": "noan",
+        "service": "noan",
+        "kind": "api",
+        "operations": [
+          { "op": "read facts", "class": "read" },
+          { "op": "write fact", "class": "facts" },
+          { "op": "write note", "class": "record" }
+        ]
+      },
+      {
+        "id": "web",
+        "service": "firecrawl",
+        "kind": "api",
+        "operations": [
+          { "op": "search the web", "class": "read" },
+          { "op": "read a page", "class": "read" }
+        ],
+        "credential": { "kind": "api-key" }
+      },
+      { "id": "mail-out", "kind": "email-out", "operations": [{ "op": "send briefing", "class": "message" }] }
+    ],
+    "needs": [
+      { "subtype": "Organization/overview", "level": "required", "focus": "what the company sells, which every finding is measured against" },
+      { "subtype": "Customer/target-customer", "level": "required", "focus": "who it sells to: a finding about other buyers is not a finding" },
+      { "subtype": "Product/offerings", "level": "recommended", "focus": "what a competitor must compete with to count as one" },
+      { "subtype": "Strategy/positioning", "level": "recommended", "focus": "the alternatives the company already names" },
+      { "subtype": "Strategy/market", "level": "recommended", "focus": "the fact it refreshes each month. With none, it writes the first on the block pinned to this subtype" },
+      { "subtype": "Strategy/competitors", "level": "recommended", "focus": "the fact it refreshes each month. With none, it writes the first on the block pinned to this subtype" }
+    ],
+    "limits": { "budget_per_day_usd": 5, "tasks_per_cycle": 1, "sends_per_day": 1 },
+    "host": { "name": "github-actions", "kind": "cron" },
+    "custom": { "searches_per_run": 12, "pages_per_run": 8, "fact_chars": 18000, "sources_per_fact": 20 }
+  },
+  "templates": {
+    "config": "research.config.md",
+    "playbook": "research.playbook.md",
+    "fills": {
+      "agent_name": "The name the person gives the agent, such as Kettlewell Research",
+      "company": "The company's name, as the team calls it",
+      "spec": "The confirmed agent spec, as JSON",
+      "recipients": "Who gets the briefing, by email",
+      "angles": "What to look for beyond competitors and the market, one per line, such as new regulation in the sector or how buyers in it talk about the problem. None by default"
+    }
+  }
+}

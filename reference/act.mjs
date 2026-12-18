@@ -3,7 +3,7 @@
 
 import { readFileSync } from "node:fs";
 import { RULES } from "../blueprints/validate.mjs";
-import { PARK_TAG, addMemo, comment, createTask, getAll, memberId, noan, setAssignees, setStatus, setTags, tagId } from "./noan.mjs";
+import { PARK_TAG, addMemo, blockFact, comment, createTask, getAll, memberId, noan, setAssignees, setStatus, setTags, tagId } from "./noan.mjs";
 
 const GRAMMAR = JSON.parse(readFileSync(new URL("../agents/comment-grammar.json", import.meta.url), "utf8"));
 const DRAFT = /```draft\n([\s\S]*?)\n```/;
@@ -51,8 +51,35 @@ async function reviewWindowOpen(spec, tag) {
   return Date.now() - first < days * 86400000;
 }
 
+export const FACT_MAX = 20000;
+
+// The pages a fact was drafted from: http(s) only, none carrying a credential, at most 20.
+// A source is shown to everyone in the project.
+export function factSources(urls = []) {
+  const out = [];
+  for (const raw of urls) {
+    let u;
+    try { u = new URL(String(raw?.url ?? raw).trim()); } catch { continue; }
+    if (!/^https?:$/.test(u.protocol) || u.username || u.password) continue;
+    if ([...u.searchParams.keys()].some((k) => /^(api[_-]?key|key|token|access[_-]?token|auth|secret|sig|signature|password|code)$/i.test(k))) continue;
+    if (!out.some((s) => s.url === u.href)) out.push({ url: u.href });
+    if (out.length === 20) break;
+  }
+  return out;
+}
+
+// The one block holding the subtype's current fact or, when no fact has it yet, the one block
+// pinned to it, so a first fact lands where the team set it up. None, or more than one, is for a
+// person to settle: the agent never picks between two blocks or makes a new one.
+async function blockForSubtype(subtype) {
+  let ids = [...new Set((await getAll("/facts")).filter((f) => f.subtype === subtype).map((f) => f.blockId))];
+  if (!ids.length) ids = (await getAll("/blocks")).filter((b) => b.subtype === subtype).map((b) => b.id);
+  if (ids.length === 1) return ids[0];
+  throw new Error(ids.length ? `${ids.length} blocks hold a ${subtype} fact, so name one with block_id` : `No block holds or is pinned to ${subtype}, so name one with block_id`);
+}
+
 // noan is built in; every other adapter comes from the caller, keyed by adapter id.
-const NOAN_OPS = {
+export const NOAN_OPS = {
   "create task": async (input, { fallbackId }) => {
     const assignee = input.assignee_email ? await memberId(input.assignee_email) : fallbackId;
     return `created task ${await createTask({ title: input.title, details: input.details ?? "", assignee })}`;
@@ -66,6 +93,40 @@ const NOAN_OPS = {
     if (!contact) throw new Error(`No contact has the email ${input.contact_email}`);
     await noan("POST", `/contacts/${contact.id}/memos`, { memos: [{ content: input.content, ...(input.title ? { title: input.title } : {}) }] });
     return "wrote a memo";
+  },
+  // A whole new version, as POST /facts always is. It lands or waits for approval as the key's
+  // fact change approval setting says. Over the cap it is refused, never cut: a cut fact loses
+  // its end silently.
+  "write fact": async (input) => {
+    const content = String(input.content ?? "");
+    if (!content.trim()) throw new Error("write fact needs content");
+    if (content.length > FACT_MAX) throw new Error(`The fact is ${content.length} characters, over the ${FACT_MAX} limit, so it wasn't written`);
+    const blockId = input.block_id || (input.subtype ? await blockForSubtype(input.subtype) : null);
+    if (!blockId) throw new Error("write fact needs block_id or subtype");
+    const sources = factSources(input.sources);
+    try {
+      await noan("POST", "/facts", { blockId, content, ...(sources.length ? { sources } : {}) });
+    } catch (e) {
+      // A source the API won't take must not cost the fact its write.
+      if (!sources.length || e.status !== 400) throw e;
+      await noan("POST", "/facts", { blockId, content });
+    }
+    return `wrote a fact on block ${blockId}`;
+  },
+  // Pinned to the version read, so NOAN marks the comment outdated once the block moves on. A
+  // change that cites it waits for approval.
+  "comment on a block": async (input) => {
+    const content = String(input.content ?? "").trim();
+    if (!content || !input.block_id) throw new Error("comment on a block needs block_id and content");
+    const fact = await blockFact(input.block_id);
+    if (!fact) throw new Error(`Block ${input.block_id} has no fact to comment on`);
+    await noan("POST", `/blocks/${encodeURIComponent(fact.blockSlug)}/comments`, { content, factId: input.fact_id || fact.id });
+    return `commented on block ${input.block_id}`;
+  },
+  "close task": async (input) => {
+    if (!input.task_id) throw new Error("close task needs task_id");
+    await noan("PATCH", `/tasks/${input.task_id}`, { completed: true, status: "done" });
+    return `closed task ${input.task_id}`;
   },
 };
 
