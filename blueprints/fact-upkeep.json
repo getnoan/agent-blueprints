@@ -1,0 +1,55 @@
+{
+  "key": "fact-upkeep",
+  "version": 1,
+  "name": "Fact upkeep",
+  "summary": "Each week, audits the company's facts for gaps, contradictions and overlaps, judges the facts the team has flagged for review, and hands every fix to a person as a comment on the block and a review task. It never writes a fact.",
+  "spec": {
+    "purpose": "Keep the company's facts whole and consistent, by finding what is missing, what disagrees and what repeats, and handing each fix to a person to approve.",
+    "profile": {
+      "triggers": [{ "kind": "schedule", "every": "mon 08:00" }, { "kind": "task" }],
+      "audience": "internal",
+      "runtime": ["worker"]
+    },
+    "adapters": [
+      {
+        "id": "noan",
+        "service": "noan",
+        "kind": "api",
+        "operations": [
+          { "op": "read stacks and blocks", "class": "read" },
+          { "op": "read facts", "class": "read" },
+          { "op": "read notes", "class": "read" },
+          { "op": "read tasks", "class": "read" },
+          { "op": "read block comments", "class": "read" },
+          { "op": "comment on a block", "class": "record" },
+          { "op": "write note", "class": "record" },
+          { "op": "create task", "class": "record" },
+          { "op": "close task", "class": "record" }
+        ]
+      },
+      { "id": "mail-out", "kind": "email-out", "operations": [{ "op": "send report", "class": "message" }] }
+    ],
+    "needs": [
+      { "subtype": "Organization/overview", "level": "required", "focus": "what the company does, to judge which missing facts are real gaps" }
+    ],
+    "limits": { "budget_per_day_usd": 5, "tasks_per_cycle": 1, "sends_per_day": 1 },
+    "state": {
+      "store": "Postgres, such as Supabase",
+      "holds": "The areas marked in scope, the blocks marked empty on purpose, dismissed findings, each run's findings with the fact version each was drafted against, and the block comments it posted and what became of them",
+      "retention_days": 90
+    },
+    "host": { "name": "github-actions", "kind": "cron" },
+    "custom": { "comments_per_fact_version": 20, "fact_chars_warn": 18000, "fact_chars_max": 20000, "review_due_days": 5 }
+  },
+  "templates": {
+    "config": "fact-upkeep.config.md",
+    "playbook": "fact-upkeep.playbook.md",
+    "fills": {
+      "agent_name": "The name the person gives the agent, such as Kettlewell Fact Upkeep",
+      "company": "The company's name, as the team calls it",
+      "spec": "The confirmed agent spec, as JSON",
+      "recipients": "Who gets the report, by email",
+      "reviewers": "Who gets the review task and is named on each block comment: one or more teammates"
+    }
+  }
+}

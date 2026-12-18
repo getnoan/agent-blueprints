@@ -125,6 +125,19 @@ s = await svc.refresh();
 check(!s.open && s.reason.includes("conversation-runtime"), `a spec the validator refuses closes it (got ${s.reason})`);
 db.facts.find((f) => f.blockId === "b-config").content = configOf(spec);
 
+// A service that writes no words (booking pages) opens with no Playbook and no disclosure line.
+const silent = { ...spec, disclosure: undefined };
+db.facts.find((f) => f.blockId === "b-config").content = configOf(silent);
+const playbookFact = db.facts.find((f) => f.blockId === "b-playbook");
+db.facts.splice(db.facts.indexOf(playbookFact), 1);
+s = await service({ speaks: false, surface: undefined }).refresh();
+check(s.open && s.playbook === null && s.disclosure === null, `with speaks: false it opens with no Playbook and no line (got ${s.reason})`);
+check(s.grounding["Process/hand-off-rules"]?.[0] === guides["Process/hand-off-rules"].examples.good, "its reading carries each needed fact's text by subtype");
+s = await svc.refresh();
+check(!s.open && s.reason === "the Playbook block has no fact", "a service that speaks still needs its Playbook");
+db.facts.push(playbookFact);
+db.facts.find((f) => f.blockId === "b-config").content = configOf(spec);
+
 // A hand-off waits on the routed person; a name that isn't a person goes to the fallback person.
 s = await svc.refresh();
 await handoff({ ...s, to: "the vet", title: "Visitor asks about a lame dog", happened: "A visitor asked whether their dog needs seeing today.", told: "A vet will email you within the hour.", respondBy: "within the hour" });
@@ -158,4 +171,4 @@ check(await createBudgetLock({ budgetUsd: 0 })() === false, "a budget of 0 is no
 
 server.close();
 if (failures) { console.error(`${failures} failure(s)`); process.exit(1); }
-console.log("ok: the service kit opens only when switched on, read and ready with a disclosure line, keeps a short grace only when asked, hands off to a person, and locks on budget");
+console.log("ok: the service kit opens only when switched on, read and ready with a disclosure line, keeps a short grace only when asked, opens with no Playbook or line for a service that writes no words, hands off to a person, and locks on budget");
