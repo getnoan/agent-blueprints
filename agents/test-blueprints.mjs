@@ -109,6 +109,18 @@ check(facts(upkeep).length === 0, "fact-upkeep never writes a fact");
 check(upkeep.spec.adapters.flatMap((a) => a.operations).some((o) => o.op === "comment on a block" && o.class === "record"), "fact-upkeep hands a finding on as a block comment");
 check(upkeep.spec.needs.filter((n) => n.level === "required").length === 1, "fact-upkeep has one required need");
 
+const website = blueprints.website;
+const websiteRequired = readiness(website, [], opts).needs.filter((n) => n.level === "required").map((n) => n.subtype);
+check(websiteRequired.length === 9 && websiteRequired.includes("Risk/regulated-claims"),
+  `website has the eight required needs the site build reads, plus regulated claims from its public audience (got ${websiteRequired})`);
+const websiteOps = website.spec.adapters.flatMap((a) => a.operations);
+check(facts(website).length === 0 && !websiteOps.some((o) => o.class === "message"), "website never writes a fact or messages anyone; a chat on the site is the website-chat blueprint");
+check(websiteOps.filter((o) => o.class === "publish" && o.autonomy === "within-rules").map((o) => o.op).join() === "rebuild from approved facts",
+  "website publishes on its own only a rebuild from facts already approved");
+check(website.spec.network.writes.contacts === "always" && websiteOps.some((o) => o.op === "create task"), "website writes each inquiry as a task with its contact");
+const chatPlaybook = readFileSync(new URL("../blueprints/website-chat.playbook.md", import.meta.url), "utf8");
+check(/^`SOURCES: \["heading one","heading two"\]`$/m.test(chatPlaybook), "website-chat's Playbook gives the sources line in the format the chat service parses");
+
 const meetings = blueprints.meetings;
 const meetingsRequired = readiness(meetings, [], opts).needs.filter((n) => n.level === "required").map((n) => n.subtype);
 check(meetingsRequired.length === 5 && meetingsRequired.includes("Process/booking") && meetingsRequired.includes("Process/hand-off-rules"),
