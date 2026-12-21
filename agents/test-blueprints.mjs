@@ -57,6 +57,10 @@ for (const b of Object.values(blueprints)) {
   for (const name of fills) check(used.has(name), `${b.key}: templates.fills lists ${name}, which no template uses`);
 }
 
+for (const b of Object.values(blueprints)) {
+  check(!b.spec.profile.runtime?.includes("service") || b.reference_repo, `${b.key}: a service blueprint names the repo its service ships in`);
+}
+
 const good = (subtype) => guides[subtype].examples.good;
 const fact = (id, subtype, extra = {}) => ({ id, subtype, label: "pinned", approved: true, stack: "Products and Services", content: good(subtype), ...extra });
 const state = (r, subtype) => r.needs.find((n) => n.subtype === subtype);
