@@ -49,7 +49,7 @@ A fact in another shape renders as nothing, and the page shows its placeholder.
 ## Booking
 
 ### How do I book a call?
-Use the contact form and we reply within two working days.
+Use the form on the Contact page.
 ```
 
 **`Customer/quotes`**: one `###` heading per person, an optional `Role:` line, then their words.

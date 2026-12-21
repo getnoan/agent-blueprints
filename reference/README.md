@@ -15,6 +15,8 @@ The worker a customer's coding agent adapts when it builds an agent from a bluep
 
 The general agent, which does what a teammate asks across the whole workspace, is a second worker in `general/`, with its own README. It shares `noan.mjs` and `resend.mjs` with this one.
 
+The Website blueprint's reference site is published on its own as [getnoan/website-starter](https://github.com/getnoan/website-starter): an Astro site on Netlify whose pages read facts by subtype, whose blog is the published assets carrying one tag, and whose forms write each inquiry into NOAN as a Backlog task with its contact.
+
 ## One cycle
 
 1. **On/off switch.** `GET /me` says the agent is switched off (`identity.isEnabled: false`, the agent's On switch on the NOAN Agents page), or `/me` fails: stop, write nothing. The switch is the one way to stop an agent for a while, and only a person can flip it: the API has no write for it.
