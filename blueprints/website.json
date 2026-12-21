@@ -1,6 +1,6 @@
 {
   "key": "website",
-  "version": 2,
+  "version": 3,
   "name": "Website",
   "summary": "Builds the company's website from its facts, writes each inquiry sent through it into NOAN as a task with its contact, and keeps the pages in step when a fact changes.",
   "spec": {
@@ -26,7 +26,9 @@
           { "op": "read members", "class": "read" },
           { "op": "find or create contact", "class": "record" },
           { "op": "write memo", "class": "record" },
+          { "op": "find open task by external id", "class": "read" },
           { "op": "create task", "class": "record" },
+          { "op": "assign task", "class": "record" },
           { "op": "link contact to task", "class": "record" }
         ]
       },
@@ -97,7 +99,7 @@
       "framework": "astro",
       "noindex_until_launch": true,
       "placeholder": "[BRACKETED CAPITALS]",
-      "form_submissions_per_minute": 5,
+      "form_submissions_per_minute_per_ip": 5,
       "blog": "published assets that carry the blog tag; a draft never shows"
     }
   },

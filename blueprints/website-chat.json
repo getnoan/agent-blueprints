@@ -1,6 +1,6 @@
 {
   "key": "website-chat",
-  "version": 1,
+  "version": 2,
   "name": "Website chat agent",
   "summary": "Answers visitors in a chat widget on the company's website, from the business's facts, and hands what needs a person to the right one.",
   "spec": {
