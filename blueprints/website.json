@@ -3,6 +3,7 @@
   "version": 3,
   "name": "Website",
   "summary": "Builds the company's website from its facts, writes each inquiry sent through it into NOAN as a task with its contact, and keeps the pages in step when a fact changes.",
+  "reference_repo": "https://github.com/getnoan/website-starter",
   "spec": {
     "purpose": "Build the company's website from its facts, write each inquiry sent through it into NOAN, and keep its pages in step when a fact changes.",
     "profile": {

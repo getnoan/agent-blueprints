@@ -4,7 +4,7 @@ The blueprints NOAN serves through `get_blueprint`, the spec schema and rules, t
 
 | File | What it is |
 |---|---|
-| `customer-service.json` | The blueprint: `key`, `version`, `name`, `summary` (the `list_blueprints` line) and the partly filled `spec`. `templates` names the Config and Playbook templates, and `fills` lists each `{{placeholder}}` in them with what the coding agent puts there |
+| `customer-service.json` | The blueprint: `key`, `version`, `name`, `summary` (the `list_blueprints` line) and the partly filled `spec`. A blueprint built on its own reference repo names it in `reference_repo`; the others use the one in `spec/rules.json`. `templates` names the Config and Playbook templates, and `fills` lists each `{{placeholder}}` in them with what the coding agent puts there |
 | `billing.json`, `billing.config.md`, `billing.playbook.md` | Payment reminders and billing questions by email, from the facts and the billing system. Reminders start at `review-first`; a refund is drafted only within the refunds policy and under its cap, and a person approves each one |
 | `outreach.json`, `outreach.config.md`, `outreach.playbook.md` | A first email and up to two follow-ups to contacts a teammate tags, each approved by a person, and the replies answered or handed on. It never finds or adds a contact, and any reply or opt-out ends the sequence |
 | `weekly-digest.json`, `weekly-digest.config.md`, `weekly-digest.playbook.md` | A weekly email to the team of what moved in NOAN (tasks, fact versions, notes, assets) in two to four themes set against `Strategy/goals`. Internal, so the audience adds no needs, and it only reads and reports |

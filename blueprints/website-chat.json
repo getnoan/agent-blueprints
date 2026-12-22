@@ -3,6 +3,7 @@
   "version": 2,
   "name": "Website chat agent",
   "summary": "Answers visitors in a chat widget on the company's website, from the business's facts, and hands what needs a person to the right one.",
+  "reference_repo": "https://github.com/getnoan/verity-chat",
   "spec": {
     "purpose": "Answer visitors on the website from the business's facts, and hand what needs a person to the right one.",
     "profile": {
