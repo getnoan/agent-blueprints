@@ -75,6 +75,10 @@ const noanServer = await serve((req, url, input, send) => {
     if (req.method === "GET") return send(200, { contact: c });
     if (req.method === "POST" && parts[2] === "memos") return (c.memos.unshift(...input.memos.map((m) => ({ id: id("memo"), ...m }))), memoFailsAfterWrite ? send(502, {}) : send(201, {}));
   }
+  if (req.method === "GET" && parts[0] === "agents" && parts[1] === AGENT.id && parts[2] === "needs") {
+    const unmet = required.filter((s) => !db.facts.some((f) => f.subtype === s)).map((subtype) => ({ subtype, level: "required", state: "missing", gate: "block", blocks: [] }));
+    return send(200, { needs: { blocked: unmet.length > 0, unmet } });
+  }
   if (req.method === "GET" && parts[0] === "facts") {
     const block = url.searchParams.get("block_id");
     return page(block ? db.facts.filter((f) => f.blockId === block) : db.facts);
@@ -131,7 +135,7 @@ const adapters = {
   updates: { "send update": async (input) => { mails.push({ ...input, update: true }); return `sent the update to ${input.to}`; } },
 };
 const lines = [];
-const run = (extra = {}) => runCycle({ env: { ...env, ...extra }, today: "2026-11-25", connect: () => ({ adapters }), log: (l) => lines.push(l) });
+const run = (extra = {}) => runCycle({ env: { ...env, ...extra }, connect: () => ({ adapters }), log: (l) => lines.push(l) });
 const has = (t, name) => t.tags.some((x) => x.name === name);
 
 // Switched off on the Agents page, or /me failing: nothing runs and nothing is written.
@@ -260,7 +264,7 @@ const resendServer = await serve((req, url, input, send) => {
 process.env.RESEND_API_URL = `http://127.0.0.1:${resendServer.address().port}`;
 process.env.RESEND_API_KEY = "resend-key";
 const mailEnv = { MAIL_ADDRESS: "support@kettlewell.example", MAIL_FROM: "Kettlewell Help <support@kettlewell.example>" };
-const runMail = (more = {}, cycleEnv = {}) => runCycle({ env: { ...env, ...cycleEnv }, today: "2026-11-25", connect: connectResend({ ...mailEnv, ...more }), log: (l) => lines.push(l) });
+const runMail = (more = {}, cycleEnv = {}) => runCycle({ env: { ...env, ...cycleEnv }, connect: connectResend({ ...mailEnv, ...more }), log: (l) => lines.push(l) });
 const fromEmail = () => db.tasks.filter((t) => t.externalId?.startsWith("resend:"));
 
 await runMail();
@@ -319,7 +323,7 @@ check(sent.length === sentBefore + 1 && sent.at(-1).to.join() === "priya@kettlew
 
 // Without MAIL_ADDRESS there is no intake, and the cycle still runs.
 inbox.push({ id: "m7", from: "Lee <lee@example.com>", to: ["support@kettlewell.example"], subject: "Hello", created_at: new Date().toISOString(), text: "Hi" });
-r = await runCycle({ env, today: "2026-11-25", connect: connectResend({ MAIL_FROM: mailEnv.MAIL_FROM }), log: (l) => lines.push(l) });
+r = await runCycle({ env, connect: connectResend({ MAIL_FROM: mailEnv.MAIL_FROM }), log: (l) => lines.push(l) });
 check(r.status === "ready" && !fromEmail().some((t) => t.externalId === "resend:m7") && lines.includes("No MAIL_ADDRESS, so no email intake"),
   `with no MAIL_ADDRESS intake is skipped and the cycle runs (got ${r.status} ${r.error ?? ""})`);
 
