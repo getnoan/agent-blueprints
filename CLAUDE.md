@@ -7,8 +7,8 @@ The reference repo for agents built from a NOAN blueprint. A customer's coding a
 | Path | Purpose |
 | --- | --- |
 | `reference/` | The reference worker: one cycle per run on a schedule, the Resend email adapter, the key setup script, the GitHub Actions workflow |
-| `blueprints/` | The blueprints, their Config and Playbook templates, the spec schema and rules, the validator and `readiness()` |
-| `subtype-guides/` | The fact vocabulary, the writing guides and the item counter `readiness()` uses |
+| `blueprints/` | The blueprints, their Config and Playbook templates, the spec schema and rules, and the validator |
+| `subtype-guides/` | The fact vocabulary, and the writing guides' good examples |
 | `agents/` | The comment grammar the worker reads, and the tests |
 | `scripts/check-provenance.mjs` | CI check that a PR only edits files the export keeps |
 

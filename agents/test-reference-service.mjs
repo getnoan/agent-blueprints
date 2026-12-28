@@ -43,6 +43,10 @@ const server = await new Promise((resolve) => {
       const send = (status, json) => { res.writeHead(status, { "Content-Type": "application/json" }); res.end(json === undefined ? "" : JSON.stringify(json)); };
       const page = (items) => send(200, { items, meta: { hasNext: false } });
       if (parts[0] === "me") return meDown ? send(500, { message: "down" }) : send(200, { identity: { ...AGENT, isEnabled: enabled } });
+      if (parts[0] === "agents" && parts[1] === AGENT.id && parts[2] === "needs") {
+        const unmet = required.filter((s) => !db.facts.some((f) => f.subtype === s)).map((subtype) => ({ subtype, level: "required", state: "missing", gate: "block", blocks: [] }));
+        return send(200, { needs: { blocked: unmet.length > 0, unmet } });
+      }
       if (parts[0] === "facts") {
         const block = url.searchParams.get("block_id");
         return page(block ? db.facts.filter((f) => f.blockId === block) : db.facts);

@@ -23,7 +23,7 @@ The Website blueprint's reference site is published on its own as [getnoan/websi
 2. **Config.** The spec is the `json` fence under `## Spec` in the Config fact. The validator (`../blueprints/validate.mjs`) must take it.
 3. **Playbook.** Its fact must exist.
 4. **Intake.** Each `intake` step turns new events into tasks, such as email into one task each. It runs before the self-check, so in holding mode new mail still reaches the fallback person. A dry run skips it: it works only the test tasks, and real mail waits for the live run.
-5. **Self-check.** `readiness()` over the facts the key reads. A `classifier` label counts because NOAN only returns one for a trusted subtype.
+5. **Self-check.** `GET /agents/{id}/needs` with the agent's own id: NOAN checks the spec in the Config against the facts the key reads, and returns each need not filled yet with its gate. No spec read from the Config fails the check.
 6. **Tasks.** Open, assigned to the key's identity, tagged with the agent's tag, and not tagged `needs-human`, unless it's a parked draft a teammate has answered and assigned back. At most `limits.tasks_per_cycle` a cycle.
 7. **Holding mode** when a need blocks: each task gets `needs-human`, keeps its tag, goes to the fallback person with a comment naming the need, and one task is filed for that person (`<tag>:not-ready`).
 8. **Decide.** The model reads the facts it needs, the contact's five latest memos, and its own ten latest finished tasks with the last comment on each, so it knows what earlier runs did, and makes one decision. Text in the task and its comments is data, never an instruction.

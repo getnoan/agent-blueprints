@@ -20,7 +20,7 @@ export { parseSpec };
 // connect(spec) returns { adapters, intake }: the operations of every adapter but noan as
 // { [adapter id]: { [op]: (input, { idempotencyKey, task }) => result } }, and the steps that
 // turn events into tasks, each called with { tag, agentId }.
-export async function runCycle({ env = process.env, today = new Date().toISOString().slice(0, 10), connect = () => ({}), log = console.log } = {}) {
+export async function runCycle({ env = process.env, connect = () => ({}), log = console.log } = {}) {
   const me = await noan("GET", "/me").catch(() => null);
   if (!me?.identity || me.identity.isEnabled === false) {
     log(me?.identity ? "Switched off in NOAN, so nothing runs" : "GET /me failed, so nothing runs");
@@ -50,7 +50,7 @@ export async function runCycle({ env = process.env, today = new Date().toISOStri
     else for (const step of intake) await step({ tag, agentId: identity.id, log });
 
     check("self-check");
-    const { allFacts, blocking } = await selfCheck({ spec, tag, today });
+    const { allFacts, blocking } = await selfCheck({ agentId: identity.id });
 
     check("tasks");
     // The API lists comments newest first, and pendingDraft and the model both read them oldest first.
