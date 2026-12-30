@@ -1,6 +1,6 @@
 {
   "key": "content",
-  "version": 1,
+  "version": 2,
   "name": "Content agent",
   "summary": "Drafts a newsletter and social posts from the business's news and its content pillars, and publishes each one only after a person approves it.",
   "spec": {
@@ -39,7 +39,9 @@
       { "subtype": "Strategy/content-pillars", "level": "required" },
       { "subtype": "Strategy/key-messages", "level": "required" },
       { "subtype": "Policy/tone", "level": "required" },
-      { "subtype": "Event/launches", "level": "required", "focus": "the news an issue or post is about; without a current one there is nothing new to say" },
+      { "subtype": "Event/launches", "level": "recommended", "focus": "news an issue or post is about" },
+      { "subtype": "Product/changelog", "level": "recommended", "focus": "what changed in the product and when: news, for a company that ships often and announces few launches" },
+      { "subtype": "Product/manual", "level": "recommended", "focus": "how a changed part of the product works, for the detail behind an item" },
       { "subtype": "Event/campaigns", "level": "recommended" },
       { "subtype": "Event/upcoming-events", "level": "recommended" },
       { "subtype": "Event/milestones", "level": "recommended" },

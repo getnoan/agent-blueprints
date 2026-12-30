@@ -67,10 +67,14 @@ const csRequired = required(cs);
 check(csRequired.length === 9 && csRequired.includes("Process/hand-off-rules") && csRequired.includes("Agent/disclosure"),
   `customer-service has nine required needs, hand-off rules and disclosure among them (got ${csRequired})`);
 
-// Content is public, so the audience adds regulated claims to its four, launches among them.
+// Content is public, so the audience adds regulated claims to its three. News can come from
+// launches or from the changelog the product manual agent keeps, so neither blocks it.
 const contentRequired = required(blueprints.content);
-check(contentRequired.length === 5 && contentRequired.includes("Risk/regulated-claims") && contentRequired.includes("Event/launches"),
-  `content has five required needs, regulated claims and launches among them (got ${contentRequired})`);
+check(contentRequired.length === 4 && contentRequired.includes("Risk/regulated-claims"),
+  `content has four required needs, regulated claims among them (got ${contentRequired})`);
+for (const k of ["Event/launches", "Product/changelog", "Product/manual"]) {
+  check(blueprints.content.spec.needs.find((n) => n.subtype === k)?.level === "recommended", `content reads ${k}, and an org without one is not blocked`);
+}
 
 // Billing is external, so the audience adds hand-off rules and disclosure to its five.
 const billingRequired = required(blueprints.billing);
@@ -107,6 +111,11 @@ const upkeep = blueprints["fact-upkeep"];
 check(facts(upkeep).length === 0, "fact-upkeep never writes a fact");
 check(upkeep.spec.adapters.flatMap((a) => a.operations).some((o) => o.op === "comment on a block" && o.class === "record"), "fact-upkeep hands a finding on as a block comment");
 check(upkeep.spec.needs.filter((n) => n.level === "required").length === 1, "fact-upkeep has one required need");
+
+const manual = blueprints["product-manual"];
+check(required(manual).join() === "Product/manual", "product-manual needs a manual to keep, and nothing else blocks it");
+check(facts(manual).length === 1, "product-manual has one facts operation, which follows the key's approval setting");
+check(manual.spec.adapters.find((a) => a.id === "product-code").operations.every((o) => o.class === "read"), "product-manual only reads the product's code");
 
 const website = blueprints.website;
 const websiteRequired = required(website);

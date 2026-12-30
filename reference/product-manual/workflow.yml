@@ -1,0 +1,34 @@
+name: Product manual agent
+
+# Copy to .github/workflows/ in the agent's own repo. DRY_RUN stays 1 until the person says
+# go live. It wakes daily and starts a run once a week, so a run that stopped goes on the next day.
+
+on:
+  schedule:
+    - cron: "0 7 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: product-manual-agent
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      NOAN_API_KEY: ${{ secrets.NOAN_API_KEY }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      PRODUCT_GITHUB_TOKEN: ${{ secrets.PRODUCT_GITHUB_TOKEN }}
+      CONFIG_BLOCK_ID: ${{ vars.CONFIG_BLOCK_ID }}
+      PLAYBOOK_BLOCK_ID: ${{ vars.PLAYBOOK_BLOCK_ID }}
+      DRY_RUN: ${{ vars.DRY_RUN || '1' }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - run: node reference/product-manual/run.mjs

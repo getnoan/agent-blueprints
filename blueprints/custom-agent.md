@@ -2,7 +2,7 @@
 
 How to build a NOAN-grounded agent when no blueprint fits.
 
-NOAN serves blueprints for the common agents (`list_blueprints`). Customer service, the website and results reporting are covered today. Anything else, such as "watch our competitors' pricing pages and tell me when they change", is a **custom agent**.
+NOAN serves blueprints for the common agents (`list_blueprints`). They cover customer service, billing, outreach, content, meetings, the website and its chat, research, fact upkeep, the product manual, the weekly digest and results reporting, and `list_blueprints` has the current list. Anything else, such as "watch our competitors' pricing pages and tell me when they change", is a **custom agent**.
 
 A custom agent is built from the same parts as a blueprint and held to the same rules, go-live gate and tests. The only difference is that it starts from an empty spec instead of a partly filled one. It is not saved as a new blueprint.
 

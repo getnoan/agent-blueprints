@@ -7,6 +7,7 @@ export const KEYS = {
   NOAN_API_KEY: { what: "the agent's own NOAN key", where: "NOAN's API keys page, which your coding agent opens with the agent's name, stacks and scopes filled in" },
   ANTHROPIC_API_KEY: { what: "the model", where: "https://platform.claude.com/settings/keys", prefix: "sk-ant-" },
   RESEND_API_KEY: { what: "email over Resend", where: "https://resend.com/api-keys", prefix: "re_" },
+  PRODUCT_GITHUB_TOKEN: { what: "reading the product's code", where: "https://github.com/settings/personal-access-tokens/new, for the product's repo alone, with read-only Contents and Pull requests", prefix: "github_pat_", byName: true },
 };
 
 export function cleanKey(name, raw) {
@@ -71,7 +72,7 @@ export async function main(argv = process.argv.slice(2), env = process.env) {
   const repo = repoAt >= 0 ? argv[repoAt + 1] : null;
   const local = argv.includes("--local");
   const names = argv.filter((a, i) => !a.startsWith("--") && argv[i - 1] !== "--repo");
-  const wanted = names.length ? names : Object.keys(KEYS);
+  const wanted = names.length ? names : Object.keys(KEYS).filter((name) => !KEYS[name].byName);
   if (!repo && !local) {
     io.say("Say where the keys go: --repo <owner/name> for GitHub Actions secrets, --local for a .env here, or both.");
     return 2;

@@ -1,0 +1,61 @@
+{
+  "key": "product-manual",
+  "version": 1,
+  "name": "Product manual",
+  "summary": "Each week, reads the product code that shipped on GitHub, corrects the product manual facts it made wrong or incomplete, and logs what customers would notice in the changelog fact, which a content agent can write from. Every change waits for a person's approval.",
+  "spec": {
+    "purpose": "Keep the company's product manual facts true to the product as it ships, and log what changed for the people and agents who tell customers about it.",
+    "profile": {
+      "triggers": [{ "kind": "schedule", "every": "mon 07:00" }, { "kind": "task" }],
+      "audience": "internal",
+      "runtime": ["worker"]
+    },
+    "adapters": [
+      {
+        "id": "noan",
+        "service": "noan",
+        "kind": "api",
+        "operations": [
+          { "op": "read facts", "class": "read" },
+          { "op": "read tasks", "class": "read" },
+          { "op": "write fact", "class": "facts" },
+          { "op": "write note", "class": "record" },
+          { "op": "create task", "class": "record" }
+        ]
+      },
+      {
+        "id": "product-code",
+        "service": "github",
+        "kind": "api",
+        "credential": { "kind": "restricted-key", "grants": { "Contents": "read", "Pull requests": "read" } },
+        "operations": [{ "op": "read what shipped and its code", "class": "read" }]
+      }
+    ],
+    "needs": [
+      { "subtype": "Product/manual", "level": "required", "focus": "one fact per area of the product, such as ordering or billing. With no manual yet, write the first page with the person: the agent keeps a manual true, it doesn't write one from the code" },
+      { "subtype": "Product/changelog", "level": "recommended", "focus": "one block for the whole product. It can start empty: the agent drafts the first version" },
+      { "subtype": "Product/offerings", "level": "recommended", "focus": "what the company sells and to whom, to judge what a customer would notice" },
+      { "subtype": "Policy/language", "level": "recommended" }
+    ],
+    "limits": { "budget_per_day_usd": 15 },
+    "state": { "store": "none", "holds": "Nothing outside NOAN: each run's plan, and what it carries to the next one, are the agent's comments on that run's task" },
+    "host": { "name": "github-actions", "kind": "cron" },
+    "custom": {
+      "worker": "reference/product-manual/run.mjs",
+      "workflow": "reference/product-manual/workflow.yml",
+      "every_days": 7,
+      "product": { "repo": "", "shipped": "merged" }
+    }
+  },
+  "templates": {
+    "config": "product-manual.config.md",
+    "playbook": "product-manual.playbook.md",
+    "fills": {
+      "agent_name": "The name the person gives the agent, such as Kettlewell Product Manual",
+      "company": "The company's name, as its customers know it",
+      "spec": "The confirmed agent spec, as JSON. Ask which GitHub repo holds the product and put it in custom.product.repo as owner/name. Ask when a change reaches customers: custom.product.shipped is merged when everything merged to the main branch goes live, or release when only a published release does",
+      "shipped_means": "When a change reaches customers, in one sentence, such as: merged to the main branch, which deploys to production",
+      "approvers": "Who approves the changes in NOAN: one or more teammates. Make the agent's key with fact change approval on"
+    }
+  }
+}
