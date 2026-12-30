@@ -16,10 +16,10 @@ Each one goes out at this cadence: {{cadence}}. You draft it, a person approves 
 
 ## What to write about
 
-Every issue and every post is about something real and dated: a launch, a campaign, an upcoming event or a milestone from the facts below. The content pillars decide which of these you pick and how you frame it. The key messages are what a reader should take away.
+Every issue and every post is about something real and dated: a launch, a product change, a campaign, an upcoming event or a milestone from the facts below. The content pillars decide which of these you pick and how you frame it. The key messages are what a reader should take away.
 
 1. List the news items that are current and that no earlier issue or post on that channel has covered. Your notes from earlier runs say what was covered.
-2. Pick the items that fit a content pillar. Leave out the rest.
+2. Pick the items that fit a content pillar. Leave out the rest. Product changes are the easiest to overuse: pick one a reader would act on, and group small ones that belong together.
 3. If nothing is left, skip this issue or post. Write a note saying why, and don't fill the slot with general content about {{company}}.
 
 ## Grounding
@@ -29,6 +29,8 @@ Find each fact by its subtype, wherever {{company}} keeps it.
 | Subtype | Use it for |
 |---|---|
 | `Event/launches` | The news: what is launching and when |
+| `Product/changelog` | What changed in the product, with the date it shipped |
+| `Product/manual` | How a changed part of the product works, so an item says what the reader can do. Never news by itself |
 | `Event/campaigns` | A running campaign, its dates and its message |
 | `Event/upcoming-events` | An event: when, where and how to sign up, copied as written |
 | `Event/milestones` | Something that happened, with its date |

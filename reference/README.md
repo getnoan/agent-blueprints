@@ -15,6 +15,8 @@ The worker a customer's coding agent adapts when it builds an agent from a bluep
 
 The general agent, which does what a teammate asks across the whole workspace, is a second worker in `general/`, with its own README. It shares `noan.mjs` and `resend.mjs` with this one.
 
+The product manual agent, which keeps the product manual and changelog facts true to the code that ships, is a third worker in `product-manual/`, with its own README.
+
 The Website blueprint's reference site is published on its own as [getnoan/website-starter](https://github.com/getnoan/website-starter): an Astro site on Netlify whose pages read facts by subtype, whose blog is the published assets carrying one tag, and whose forms write each inquiry into NOAN as a Backlog task with its contact.
 
 ## One cycle
